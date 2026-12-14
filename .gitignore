@@ -1,0 +1,37 @@
+# Dependencias y resultados de herramientas
+node_modules/
+.cache/
+artifacts/
+cache/
+types/
+coverage/
+dist/
+*.tsbuildinfo
+*.log
+
+# Configuración privada y material de firma
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+*.keystore
+keystore/
+credentials.json
+secrets.json
+
+# Expedientes y respaldos locales
+/storage/private/
+*.pdf
+*.bak
+*.backup
+*.dump
+*.sql.gz
+*.sql.zip
+backups/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,199 @@
+import {dashboard,permitted,chooseRole,labels} from "./workspace.js";
+import { api, escape as h, route, segment as s } from "./api.js";
+import { eth, walletState, networkName } from "./web3.js";
+
+export const states = {
+ draft:"Borrador",review:"En revisión",observed:"Observado",rejected:"Rechazado",approved:"Aprobado",available:"Disponible",
+ reserved:"Reservado",closed:"Cerrado",pending:"Pendiente",signing:"En firma",accepted:"Aceptada",withdrawn:"Retirada",
+ superseded:"Sin vigencia",waiting:"Por financiar",funded:"Financiado",settled:"Liquidado",cancelled:"Cancelado",expired:"Vencido",
+ confirmed:"Confirmada",failed:"Fallida",unverified:"Por verificar",reorganized:"Inclusión reorganizada",replaced:"Reemplazada",
+};
+export const operations = {deposit:"Depositar",settle:"Liquidar",cancel:"Cancelar acuerdo",expire:"Cerrar por vencimiento",withdraw:"Retirar crédito"};
+export const date = (n) => new Date(Number(n)*1000).toLocaleString("es-PE");
+export const tag = (status) => `<span class="tag ${["reserved","signing","pending","unverified"].includes(status)?"warning":""}">${h(states[status]||status)}</span>`;
+export const link = (label,name,id,style="secondary") => `<a class="button ${style}" href="${route(name,id)}">${h(label)}</a>`;
+export const btn = (label,action,data={},style="secondary") => `<button class="button ${style}" data-action="${action}"${Object.entries(data).map(([k,v])=>` data-${k}="${h(v)}"`).join("")}>${h(label)}</button>`;
+export const empty = (label,text="") => `<div class="empty"><h3>${h(label)}</h3>${text?`<p>${h(text)}</p>`:""}</div>`;
+export const head = (label,text) => `<header class="page-head"><h1>${h(label)}</h1><p>${h(text)}</p></header>`;
+const field = (name,label,opts="") => `<label>${h(label)}<input name="${name}" ${opts}></label>`;
+const hidden = (name,value) => `<input type="hidden" name="${name}" value="${h(value)}">`;
+const area = (name,label,value="") => `<label>${h(label)}<textarea name="${name}" maxlength="1000" required>${h(value)}</textarea></label>`;
+const form = (action,fields,label,id="",inline=false) => `<form data-form="${action}" data-id="${h(id)}"${inline?' class="inline"':""}>${fields}<button type="submit" class="button">${h(label)}</button></form>`;
+const stale = (value) => value?'<p class="feedback pending">Cadena pendiente de verificación. Las acciones que dependen de ella pueden quedar bloqueadas.</p>':"";
+const money = (value) => h(eth(value))+" ETH";
+const short = (value) => value?value.slice(0,8)+"…"+value.slice(-4):"Sin conectar";
+const grid = (items, label) => items.length ? `<div class="grid">${items.join("")}</div>` : empty(label);
+
+export function land(item) {
+ return `<article class="card land"><div class="land-cover"><span>Imagen ilustrativa</span></div><div class="land-body">
+ <div class="section-head">${tag(item.state)}<span class="subtle">${h(item.area)} m²</span></div><h3>${h(item.title)}</h3><p>${h(item.zone)}</p>
+ <div class="row"><strong class="metric">${money(item.priceWei)}</strong>${link("Ver terreno","terreno",item.id)}</div></div></article>`;
+}
+
+function home(listings,user) {
+ return `<section class="hero"><div class="hero-content"><p class="eyebrow">Registro digital de terrenos</p><h1>Terrenos con historia verificable.</h1>
+ <p>Explora terrenos, consulta su validación y simula una compraventa con una billetera de prueba.</p>
+ <div class="row">${link("Explorar terrenos","explorar","","")}${user?link("Registrar terreno","registro-predio"):link("Crear cuenta","registro")}</div>
+ </div><div class="hero-image" role="img" aria-label="Valle agrícola ilustrativo"><span>Imagen ilustrativa</span></div></section>
+ <div class="trust"><span><b aria-hidden="true">✓</b> Validación institucional simulada</span><span><b aria-hidden="true">✓</b> Documentos con acceso privado</span><span><b aria-hidden="true">✓</b> Operaciones trazables en red de prueba</span></div>
+ <section><div class="section-head"><div><h2>Terrenos publicados</h2><p class="subtle">Ofertas registradas en la plataforma.</p></div>${link("Ver catálogo","explorar")}</div>
+ ${grid(listings.slice(0,3).map(land),"Todavía no hay terrenos publicados")}</section>`;
+}
+
+function authentication(register) {
+ return head(register?"Crea tu cuenta":"Ingresa a PredioÚnico",register?"Usa un correo de prueba para participar.":"Consulta tus propiedades y operaciones.") +
+ `<section class="panel form-panel">${form(register?"register":"login",
+ (register?chooseRole:"")+field("email","Correo electrónico",'type="email" maxlength="254" autocomplete="email" required')+
+ field("password","Contraseña",`type="password" ${register?'minlength="12"':""} maxlength="128" autocomplete="${register?"new-password":"current-password"}" required`),
+ register?"Crear cuenta":"Ingresar")}<p class="row">${register?link("Ya tengo cuenta","ingresar"):link("Crear una cuenta","registro")}</p></section>`;
+}
+
+export function walletMarkup(user, expected, oldProof) {
+ const w = walletState();
+ if (!w.installed) return '<p class="feedback pending">MetaMask no está disponible. Usa un navegador con la extensión o el navegador de MetaMask móvil.</p>';
+ return `<div class="stack"><div><p>Billetera vinculada: <code>${h(user.wallet||"Aún no vinculada")}</code></p>
+ <p>Cuenta de MetaMask: <code>${h(w.selected||"Desconectada")}</code></p><p>Red del proyecto: ${h(expected?networkName(expected):"por verificar")}.${w.connected?" Activa: "+h(networkName(w.chainId)):""}</p></div>
+ <div class="row">${w.connected?btn("Desconectar de la aplicación","disconnect"):btn("Conectar MetaMask","connect",{},"")}
+ ${w.connected&&expected&&w.chainId!==expected?btn("Cambiar a la red de prueba","switch"):""}
+ ${w.connected&&!user.wallet&&w.selected?btn("Firmar y vincular","wallet-link",{},""):""}</div>
+ ${user.wallet&&w.connected&&!oldProof?btn("Firmar con mi billetera actual","wallet-change-old"):""}
+ ${oldProof?form("wallet-change",field("password","Contraseña de tu cuenta",'type="password" required autocomplete="current-password"'),"Firmar con la nueva billetera")+"<p>Selecciona la nueva cuenta en MetaMask antes de continuar.</p>":""}</div>`;
+}
+
+function propertyFields(item={}) {
+ return field("title","Título público",`maxlength="120" value="${h(item.title)}" required`)+area("summary","Descripción pública",item.summary)+
+ `<div class="grid two">${field("area","Área en m²",`type="number" min="0.01" step="0.01" value="${h(item.area)}" required`)}
+ ${field("zone","Zona pública ficticia",`maxlength="80" value="${h(item.zone)}" required`)}</div>`;
+}
+
+function draft() {
+ return head("Registrar terreno","Crea un borrador con datos ficticios y adjunta los documentos en el expediente.")+
+ `<section class="panel form-panel">${form("property-create",`<fieldset><legend>Identificación privada</legend>
+ <label>Jurisdicción ficticia<select name="jurisdiction"><option>TRUJILLO-DEMO</option><option>LIMA-DEMO</option><option>PIURA-DEMO</option></select></label>
+ <div class="grid two">${field("registry","Código registral",'placeholder="REG-00000001" pattern="REG-[0-9]{8}"')}
+ ${field("cadastre","Código catastral",'placeholder="CAT-00000001" pattern="CAT-[0-9]{8}"')}</div><p class="subtle">Ingresa al menos un código.</p></fieldset>`+propertyFields(),"Guardar borrador")}</section>`;
+}
+
+function properties(data,listings,onlyListings) {
+ const management=
+ ` <section><h2>Mis publicaciones</h2>${grid(listings.listings.map((item)=>`<article class="card">${tag(item.state)}<h3>${h(item.title)}</h3><p>${money(item.priceWei)} · Revisión ${h(item.revision)}</p>
+ ${item.state==="available"?form("listing-edit",hidden("revision",item.revision)+field("price","Nuevo precio (ETH)",`inputmode="decimal" value="${h(eth(item.priceWei))}" required`),"Cambiar precio",item.id)+
+ `<div class="row">${btn("Cerrar publicación","listing-close",{id:item.id,revision:item.revision},"danger")}</div>`:item.expiresAt?`<p>Permiso reservado hasta ${h(date(item.expiresAt))}.</p>`:""}</article>`),"Sin publicaciones")}</section>`;
+ if(onlyListings)return head("Publicaciones","Actualiza precios y administra la disponibilidad de tus terrenos.")+stale(listings.stale)+management;
+ return head("Mis predios","Consulta expedientes, sigue su validación y administra tus terrenos tokenizados.")+stale(data.stale||listings.stale)+
+ `<section><div class="section-head"><h2>Expedientes</h2>${link("Registrar terreno","registro-predio","","")}</div>
+ ${grid(data.properties.map((item)=>`<article class="card">${tag(item.state)}<h3>${h(item.title)}</h3><p>${h(item.zone)} · Versión ${h(item.current_version)}</p>${link("Abrir expediente","expediente",item.id)}</article>`),"Aún no tienes expedientes")}</section>
+ <section><h2>NFT en mi billetera</h2>${grid(data.tokens.map((item)=>`<article class="card"><h3>${h(item.title)}</h3><p>${h(item.zone)} · NFT ${h(item.tokenId)}</p>
+ ${listings.listings.some((listing)=>listing.tokenId===item.tokenId&&listing.state!=="closed")?"<p>Este terreno ya está publicado.</p>":
+ form("listing-publish",hidden("tokenId",item.tokenId)+field("price","Precio (ETH de prueba)",'inputmode="decimal" placeholder="0.05" required'),"Publicar terreno")}</article>`),"Aún no tienes predios tokenizados")}</section>`;
+
+}
+
+function expediente(data, review) {
+ const version=data.current_version;
+ return head(data.title,`${data.zone} · ${data.area} m² · Versión ${version}`)+`<div class="grid two">
+ <section class="panel">${tag(data.state)}<h2>Expediente</h2><p class="details">${h(data.summary)}</p>
+ ${data.possible_alias?'<p class="feedback pending">Existe una posible coincidencia. La aprobación requiere una resolución motivada.</p>':""}
+ ${!review&&data.state==="draft"?form("property-edit",hidden("version",version)+propertyFields(data),"Guardar cambios",data.id):""}
+ ${!review&&data.state==="observed"?btn("Crear versión de subsanación","revise",{id:data.id,version},""):""}
+ ${review&&data.state==="review"?form("decision",hidden("version",version)+
+ '<label>Resultado<select name="decision"><option value="approved">Aprobar</option><option value="observed">Solicitar subsanación</option><option value="rejected">Rechazar</option></select></label>'+
+ area("reason","Motivo")+'<label>Si existe coincidencia, explica por qué es un predio distinto<textarea name="aliasResolution" maxlength="1000"></textarea></label>',"Registrar decisión",data.id):""}
+ ${review&&data.state==="approved"?`<div class="row">${btn("Registrar aprobación en cadena","approval",{id:data.id,version},"")}${btn("Emitir NFT","mint",{id:data.id,version})}</div><p class="subtle">Emite después de que el servidor confirme la aprobación en cadena.</p>`:""}</section>
+ <section class="panel"><h2>Documentos privados</h2>${data.documents.length?data.documents.map((doc)=>`<div class="record"><a href="/api/v1/documents/${s(doc.id)}">Descargar PDF · versión ${h(doc.version)}</a><span>${Math.ceil(doc.bytes/1024)} KB</span></div>`).join(""):"<p>Sin PDF adjuntos.</p>"}
+ ${!review&&data.state==="draft"?form("document",hidden("version",version)+field("document","PDF de hasta 10 MiB",'type="file" accept="application/pdf,.pdf" required'),"Cargar PDF",data.id)+
+ `<p class="row">${btn("Enviar a revisión","submit-property",{id:data.id,version},"")}</p>`:""}
+ <h3>Decisiones</h3>${data.decisions.length?data.decisions.map((item)=>`<div class="record"><p>${tag(item.decision)} · v${h(item.version)}<br>${h(item.reason)}</p></div>`).join(""):"<p>Sin decisiones registradas.</p>"}</section></div>`;
+}
+
+function sales(requests,agreements,receipts,view) {
+ const cards=requests.requests.map((item)=>`<article class="card">${tag(item.state)}<h3>${h(item.title||"Solicitud de compraventa")}</h3>
+ <p>${item.direction==="buy"?"Compra":"Venta"} · Revisión ${h(item.revision)}</p>
+ ${item.expiresAt?`<p>Reserva hasta ${h(date(item.expiresAt))}. Se mantiene hasta verificar la cadena.</p>`:""}
+ <div class="row">${item.agreementId?link("Ver acuerdo","acuerdo",item.agreementId):""}
+ ${item.state==="pending"&&item.direction==="buy"?btn("Retirar solicitud","request-withdraw",{id:item.id}):""}
+ ${item.state==="pending"&&item.direction==="sell"?btn("Rechazar","request-reject",{id:item.id},"danger"):""}
+ ${["pending","signing"].includes(item.state)&&item.direction==="sell"?btn("Aceptar con MetaMask","accept",{id:item.id},""):""}</div></article>`);
+ const credit=`<section class="panel"><h2>Crédito disponible</h2><strong class="metric">${money(agreements.creditWei)}</strong>
+ ${!agreements.stale&&BigInt(agreements.creditWei)>0n?`<div class="row">${btn("Retirar crédito","withdraw",{},"")}</div>`:""}</section>`;
+ const inbox=`<section><h2>Solicitudes</h2>${grid(cards,"Sin solicitudes")}</section>`;
+ const deals=`<section><h2>Acuerdos</h2>${grid(agreements.agreements.map((item)=>`<article class="card">${tag(item.state)}<h3>Predio NFT ${h(item.tokenId)}</h3><p>${money(item.priceWei)}</p>${link("Ver acuerdo","acuerdo",item.id)}</article>`),"Sin acuerdos")}</section>`;
+ const history=`<section class="panel"><div class="section-head"><h2>Transacciones recientes</h2>${btn("Actualizar","reload")}</div>
+ ${receipts.length?receipts.map((item)=>`<div class="record"><p>${h(item.label)}<br><code title="${h(item.hash)}">${h(short(item.hash))}</code></p>${tag(item.state)}</div>`).join(""):"<p>Sin transacciones en este navegador.</p>"}</section>`;
+ const warning=stale(requests.stale||agreements.stale);
+ if(view==="solicitudes")return head("Solicitudes","Consulta el estado de cada solicitud y sus acciones disponibles.")+warning+inbox;
+ if(view==="creditos")return head("Créditos","Retira los fondos disponibles en tu billetera vinculada.")+warning+credit+history;
+ if(view==="ventas")return head("Ventas","Sigue el estado de tus acuerdos de venta.")+warning+deals+history;
+ if(view==="acuerdos")return head("Acuerdos","Gestiona depósitos, liquidaciones y devoluciones.")+warning+credit+deals+history;
+ return head("Mis operaciones","Revisa solicitudes, acuerdos y créditos de tu billetera.")+warning+credit+inbox+deals+history;
+}
+
+function admins(accounts,validators,reviews,audit,sync) {
+ const choices=validators.filter((item)=>item.active&&item.onChain?.active).map((item)=>`<option value="${h(item.id)}">${h(accounts.find((a)=>a.id===item.id)?.email||short(item.wallet))}</option>`).join("");
+ return head("Administración","Gestiona cuentas, asignaciones y disponibilidad de la cadena.")+
+ `<section class="panel"><h2>Sincronización</h2>${stale(sync.stale)}<p>Último bloque: ${h(sync.height??"Pendiente")}</p>${form("duration",field("hours","Plazo de nuevos acuerdos en horas",'type="number" min="1" max="168" value="24" required'),"Firmar cambio de plazo","",true)}</section>
+ <section class="panel"><h2>Cuentas</h2>${accounts.map((item)=>`<div class="record"><p><strong>${h(item.email)}</strong><br>${h(labels[item.role])} · ${item.active?"Activa":"Suspendida"} · ${h(short(item.wallet))}</p>
+ <div class="row">${item.role!=="admin"?btn(item.active?"Suspender":"Reactivar","user-status",{id:item.id,active:!item.active}):""}
+ ${item.role!=="admin"&&item.wallet?btn(item.role==="validator"?"Quitar acceso":"Habilitar acceso","role",{id:item.id,enabled:item.role!=="validator"})+
+ btn(validators.find((v)=>v.id===item.id)?.onChain?.active?"Revocar en cadena":"Autorizar en cadena","validator-chain",{wallet:item.wallet,enabled:!validators.find((v)=>v.id===item.id)?.onChain?.active}):""}</div></div>`).join("")}</section>
+ <section class="panel"><h2>Asignación de expedientes</h2>${reviews.length?reviews.map((item)=>`<div class="record"><p>${h(item.zone)} · v${h(item.current_version)}<br>${tag(item.state)}</p>
+ ${choices?form("assign",hidden("version",item.current_version)+`<label>Validador<select name="validatorId">${choices}</select></label>`,"Asignar",item.id,true):"<p>Primero habilita un validador confirmado.</p>"}</div>`).join(""):"<p>Sin expedientes para asignar.</p>"}</section>
+ <section class="panel"><h2>Auditoría</h2>${audit.slice(0,12).map((item)=>`<div class="record"><code>${h(item.action)}</code><span>${h(item.created_at)}</span></div>`).join("")||"<p>Sin acciones registradas.</p>"}</section>`;
+}
+
+const privateRoutes=new Set(["adquiridos","publicaciones","ventas","creditos","solicitudes","acuerdos","panel","billetera","mis-predios","registro-predio","expediente","mis-compras","acuerdo","validador","revision","admin"]);
+const ids=/^[0-9a-f-]{36}$/i;
+export async function content({name,id},ctx) {
+ const {user,chain,oldProof,refreshHistory}=ctx;
+ if (privateRoutes.has(name)&&!user) return head("Inicia sesión","Accede con tu cuenta para utilizar esta sección.")+link("Ingresar","ingresar","","");
+ if(user?.role==="unassigned")return head("Elige tu perfil","Esta elección se guarda una sola vez para tu cuenta.")+form("profile",chooseRole,"Guardar perfil");
+ if(user&&!permitted(user.role,name)) return head("Acceso restringido","Tu cuenta no tiene permisos para esta sección.")+link("Mi cuenta","panel");
+ if (name==="inicio") {
+   const result=await api("/listings").catch(()=>null);
+   return home(result?.listings||[],user)+(result?stale(result.stale):'<p class="feedback error">El catálogo no está disponible temporalmente.</p>');
+ }
+ if (name==="explorar") {
+   const data=await api("/listings");
+   ctx.listings=data.listings;
+   const zones=[...new Set(data.listings.map((item)=>item.zone))].sort();
+   return head("Explora terrenos","Consulta los terrenos disponibles para una compraventa académica.")+stale(data.stale)+
+   `<form id="filters" class="filters"><label>Buscar terreno<input name="search" type="search" placeholder="Nombre o ubicación"></label>
+   <label>Zona<select name="zone"><option value="">Todas</option>${zones.map((zone)=>`<option>${h(zone)}</option>`).join("")}</select></label>
+   <label>Estado<select name="state"><option value="">Todos</option><option value="available">Disponible</option><option value="reserved">Reservado</option></select></label></form>
+   <div id="results" class="grid" aria-live="polite">${data.listings.length?data.listings.map(land).join(""):empty("Sin terrenos disponibles")}</div>`;
+ }
+ if (name==="terreno"&&ids.test(id)) {
+   const item=await api("/listings/"+s(id));
+   return head(item.title,item.zone)+stale(item.stale)+`<div class="grid two"><article class="card land"><div class="land-cover"><span>Imagen ilustrativa</span></div>
+   <div class="land-body"><h2>Sobre el terreno</h2><p class="details">${h(item.summary)}</p><p>${h(item.area)} m² · NFT ${h(item.tokenId)}</p></div></article>
+   <section class="panel">${tag(item.state)}<h2>${money(item.priceWei)}</h2><p>Importe en ETH de prueba.</p>
+   ${item.state==="available"&&!item.stale?(user?user.wallet?btn("Solicitar compra","request-buy",{id,revision:item.revision},""):link("Vincular billetera","billetera"):link("Ingresa para solicitar","ingresar","","")):""}
+   <p class="row">${link("Volver al catálogo","explorar")}</p></section></div>`;
+ }
+ if (name==="proyecto") return head("Sobre PredioÚnico","Proyecto del curso Blockchain Aplicado a Sistemas Empresariales.")+
+ '<section class="panel form-panel"><h2>Registro y transferencia simulada</h2><p>Los propietarios registran expedientes y un validador revisa la documentación. Una billetera autorizada puede emitir un NFT y su titular puede publicarlo o aceptar una solicitud.</p><p>Este prototipo utiliza datos ficticios y ETH de prueba. Un NFT no acredita ni transfiere legalmente la propiedad inmobiliaria.</p></section>';
+ if (name==="ingresar"||name==="registro") return authentication(name==="registro");
+ if(name==="panel")return dashboard(user,{tag,link,empty,stale});
+ if(name==="adquiridos"){
+   const data=await api("/properties/mine");
+   return head("Propiedades adquiridas","Titularidad digital de tu billetera en la red de prueba.")+stale(data.stale)+
+   grid(data.tokens.map(item=>`<article class="card land"><div class="land-cover"><span>Imagen ilustrativa</span></div><div class="land-body"><span class="tag">NFT ${h(item.tokenId)}</span><h3>${h(item.title)}</h3><p>${h(item.zone)} · ${h(item.area)} m²</p><p>${h(item.summary)}</p></div></article>`),"Aún no tienes propiedades adquiridas");
+ }
+ if(name==="publicaciones")return properties(null,await api("/listings/mine"),true);
+ if (name==="billetera") return head("Mi billetera","Conecta MetaMask para verificar tu dirección y autorizar operaciones de prueba.")+`<section class="panel form-panel details" id="wallet-state">${walletMarkup(user,chain?.chainId,oldProof)}</section>`;
+ if (name==="mis-predios") return properties(...await Promise.all([api("/properties/mine"),api("/listings/mine")]));
+ if (name==="registro-predio") return draft();
+ if (["expediente","revision"].includes(name)&&ids.test(id)) return expediente(await api("/properties/"+s(id)),name==="revision");
+ if (["solicitudes","ventas","creditos","acuerdos","mis-compras"].includes(name)) return sales(...await Promise.all([api("/requests/mine"),api("/agreements"),refreshHistory(user)]),name);
+ if (name==="acuerdo"&&/^[1-9][0-9]{0,77}$/.test(id)) {
+   const item=await api("/agreements/"+s(id));
+   return head("Acuerdo "+id,"El servidor verifica la inclusión y el estado de la operación.")+stale(item.stale)+
+   `<section class="panel form-panel details">${tag(item.state)}<h2>${money(item.priceWei)}</h2><p>NFT ${h(item.tokenId)} · Vence el ${h(date(item.expiresAt))}</p>
+   <p>Vendedor: <code>${h(item.seller)}</code><br>Comprador: <code>${h(item.buyer)}</code></p><p>Tu crédito: ${money(item.creditWei)}</p>
+   <div class="row">${item.actions.map((action)=>btn(operations[action],action==="withdraw"?"withdraw":"agreement-action",{id,operation:action},"")).join("")}</div></section>`;
+ }
+ if (name==="validador") return head("Validación institucional","Consulta y decide sobre expedientes asignados a tu cuenta.")+
+ grid((await api("/review/queue")).map((item)=>`<article class="card">${tag(item.state)}<h3>${h(item.title)}</h3><p>${h(item.zone)} · v${h(item.current_version)}</p>${link("Abrir revisión","revision",item.id)}</article>`),"Sin expedientes asignados");
+ if (name==="admin") return admins(...await Promise.all(["/users","/validators","/reviews","/audit","/sync"].map((path)=>api("/admin"+path))));
+ return head("Página no disponible","Revisa el enlace o vuelve al inicio.")+link("Ir al inicio","inicio");
+}

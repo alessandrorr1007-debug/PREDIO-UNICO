@@ -1,0 +1,227 @@
+import {linksFor,labels,icon} from "./workspace.js";
+import { api, route, segment as s } from "./api.js";
+import { assertWallet, config, connect, disconnect, eth, networkName, friendlyError, switchNetwork, walletProof, wei } from "./web3.js";
+import { refreshHistory, transact } from "./transactions.js";
+import { btn, content, date, empty, land, link, operations, walletMarkup } from "./views.js";
+
+const main=document.querySelector("main");
+const nav=document.querySelector("#nav");
+const access=document.querySelector("#access");
+const mast=document.querySelector(".mast-inner");
+const context={user:null,chain:null,oldProof:null,listings:[],refreshHistory};
+let page, renderId=0, notice, busy=false;
+
+function currentRoute() {
+ try {
+   const [name,id]=location.hash.slice(1).split("/");
+   return {name:name||"inicio",id:id?decodeURIComponent(id):""};
+ } catch { return {name:"missing",id:""}; }
+}
+
+function navigation() {
+ const {user}=context;
+ document.body.classList.toggle("signed", Boolean(user));
+ document.querySelector(".brand").href=user?"#panel":"#inicio";
+ const links=user?linksFor(user.role):[["inicio","Inicio"],["explorar","Explorar"],["proyecto","El proyecto"]];
+ const active=({acuerdo:user?.role==="seller"?"ventas":"acuerdos",terreno:"explorar",expediente:"mis-predios",revision:"validador"})[page?.name]||page?.name;
+ nav.innerHTML=links.map(([name,label])=>`<a href="${route(name)}"${active===name?' aria-current="page"':""}>${user?icon(name):""}${label}</a>`).join("");
+ access.innerHTML=user?`<div class="identity"><strong>${labels[user.role]}</strong><small></small></div><button class="button ghost" data-action="logout">${icon("logout")}Salir</button>`:
+   link("Ingresar","ingresar","","ghost")+link("Crear cuenta","registro","","");
+ if(user)access.querySelector("small").textContent=user.email;
+}
+function feedback(message,kind="success") {
+ const node=main.querySelector("#feedback");
+ if (!node) return;
+ node.className="feedback "+kind;
+ node.hidden=!message;
+ node.textContent=message;
+ if (kind==="error") node.focus();
+}
+
+async function render({focus=false}={}) {
+ const ticket=++renderId;
+ page=currentRoute();
+ navigation();
+ main.innerHTML='<p class="feedback" role="status">Cargando…</p>';
+ try {
+   const user=await api("/me").catch((error)=>{if(error.status===401)return null;throw error;});
+   if(ticket!==renderId)return;
+   if(context.user?.id!==user?.id){context.oldProof=null;context.listings=[];}
+   context.user=user;
+   if(user&&["inicio","proyecto","registro","ingresar"].includes(page.name)){
+     history.replaceState(null,"","#panel");
+     page=currentRoute();
+   }
+   if(page.name==="billetera")context.chain=await config().catch(()=>null);
+   if(ticket!==renderId)return;
+   navigation();
+   const markup=await content(page,context);
+   if(ticket!==renderId)return;
+   main.innerHTML='<p id="feedback" class="feedback" role="status" tabindex="-1" hidden></p>'+markup;
+   if(notice){feedback(notice.message,notice.kind);notice=null;}
+   if(focus)main.focus({preventScroll:true});
+ } catch(error) {
+   if(ticket!==renderId)return;
+   main.innerHTML='<p id="feedback" role="alert" tabindex="-1"></p>'+
+   `<div class="row">${btn("Reintentar","reload")}${context.user?link("Volver al panel","panel"):link("Volver al inicio","inicio")}</div>`;
+   feedback(friendlyError(error),"error");
+ }
+}
+
+function navigate(name,id) {
+ const next=route(name,id);
+ if(location.hash===next)return render();
+ location.hash=next;
+}
+async function show(message,name,id) {
+ notice={message};
+ return name?navigate(name,id):render();
+}
+function paintWallet() {
+ const node=document.querySelector("#wallet-state");
+ if(node&&context.user)node.innerHTML=walletMarkup(context.user,context.chain?.chainId,context.oldProof);
+}
+
+async function chainAction(options,ticket=renderId) {
+ const result=await transact({user:context.user,...options},(message,kind)=>{if(ticket===renderId)feedback(message,kind);});
+ if(ticket!==renderId)return;
+ const messages={confirmed:"El servidor confirmó la operación en la cadena.",failed:"La transacción falló.",
+   cancelled:"La transacción se canceló en la billetera.",pending:"Transacción pendiente de verificación. Consulta Mis operaciones."};
+ notice={message:messages[result.state],kind:result.state==="confirmed"?"success":["failed","cancelled"].includes(result.state)?"error":"pending"};
+ await render();
+}
+
+const publicFields=({title,summary,area,zone})=>({title,summary,area,zone});
+async function processForm(action,id,values,data) {
+ const version=Number(values.version);
+ switch(action) {
+   case "profile": await api("/auth/profile","POST",values);return show("Perfil guardado.","panel");
+   case "register": await api("/auth/register","POST",values); return show("Cuenta creada. Inicia sesión para continuar.","ingresar");
+   case "login": await api("/auth/login","POST",values); return show("Sesión iniciada.","panel");
+   case "property-create": {
+     const {jurisdiction,registry,cadastre}=values;
+     if(!registry&&!cadastre)throw new Error("Ingresa al menos un identificador.");
+     const identifiers=[];
+     if(registry)identifiers.push({kind:"registry",authority:"REG-DEMO",jurisdiction,code:registry});
+     if(cadastre)identifiers.push({kind:"cadastre",authority:"CAT-DEMO",jurisdiction,code:cadastre});
+     const item=await api("/properties","POST",{...publicFields(values),identifiers});
+     return show("Borrador guardado.","expediente",item.id);
+   }
+   case "property-edit": await api(`/properties/${s(id)}/draft`,"PATCH",{...publicFields(values),version});return show("Expediente actualizado.");
+   case "document":
+     if(data.get("document").size>10*1024*1024)throw new Error("El PDF supera 10 MiB.");
+     await api(`/properties/${s(id)}/documents`,"POST",data);return show("PDF guardado con acceso privado.");
+   case "decision": await api(`/review/${s(id)}/decision`,"POST",{...values,version});return show("Decisión registrada.");
+   case "listing-publish": await api("/listings","POST",{tokenId:values.tokenId,priceWei:wei(values.price)});return show("Terreno publicado.");
+   case "listing-edit": await api(`/listings/${s(id)}`,"PATCH",{revision:Number(values.revision),priceWei:wei(values.price)});return show("Precio actualizado.");
+   case "assign": await api(`/admin/reviews/${s(id)}/assignment`,"POST",{version,validatorId:values.validatorId});return show("Expediente asignado.");
+   case "duration": return chainAction({type:"market",method:"setDuration",args:[Number(values.hours)*3600],label:"Cambio de plazo"});
+   case "wallet-change": {
+     if(!context.oldProof)throw new Error("Primero firma con la billetera vinculada.");
+     const next=await walletProof("change-new");
+     await api("/wallet/change","POST",{password:values.password,old:context.oldProof,next});
+     context.oldProof=null;
+     return show("Billetera actualizada.");
+   }
+ }
+}
+
+async function processButton(action,d) {
+ const id=s(d.id||"");
+ const version=Number(d.version);
+ const user=context.user;
+ switch(action) {
+   case "reload": return render();
+   case "logout":
+     await api("/auth/logout","POST");context.oldProof=null;disconnect();context.user=null;return show("Sesión cerrada.","inicio");
+   case "connect": await connect();return;
+   case "disconnect": context.oldProof=null;disconnect();return;
+   case "switch": return switchNetwork();
+   case "wallet-link": await api("/wallet/link","POST",await walletProof("link"));return show("Billetera vinculada.");
+   case "wallet-change-old": context.oldProof=await walletProof("change-old",user.wallet);return paintWallet();
+   case "submit-property": await api(`/properties/${id}/submit`,"POST",{version});return show("Expediente enviado a revisión.");
+   case "revise": await api(`/properties/${id}/revise`,"POST",{version});return show("Nueva versión creada.");
+   case "listing-close": await api(`/listings/${id}`,"DELETE",{revision:Number(d.revision)});return show("Publicación cerrada.");
+   case "request-buy": await api(`/listings/${id}/requests`,"POST",{revision:Number(d.revision)});return show("Solicitud enviada.","mis-compras");
+   case "request-withdraw":
+   case "request-reject": await api(`/requests/${id}/${action.split("-")[1]}`,"POST");return show("Solicitud actualizada.");
+   case "user-status": await api(`/admin/users/${id}/status`,"PATCH",{active:d.active==="true"});return show("Estado de la cuenta actualizado.");
+   case "role": await api(`/admin/validators/${id}`,"PATCH",{enabled:d.enabled==="true"});return show("Acceso de validador actualizado.");
+   case "validator-chain": return chainAction({type:"nft",method:"setValidator",args:[d.wallet,d.enabled==="true"],label:"Permiso de validador"});
+   case "approval":
+   case "mint": {
+     const permit=await api(`/review/${id}/approval-permit`,"POST",{version});
+     const p=permit.terms;
+     if(action==="mint"){
+       if(!permit.approvedOnChain)throw new Error("Primero registra y confirma la aprobación en cadena.");
+       return chainAction({type:"nft",method:"mintProperty",args:[p.propertyKey,p.versionRef,p.recipient],permit,label:"Emisión ERC-721"});
+     }
+     if(permit.approvedOnChain)return show("La aprobación ya está confirmada. Puedes emitir el NFT.");
+     return chainAction({type:"nft",method:"approveProperty",args:[p.propertyKey,p.versionRef,p.recipient,p.epoch,p.sigExpiry,p.nonce,permit.signature],permit,label:"Aprobación de predio"});
+   }
+   case "accept": {
+     await assertWallet(user.wallet);
+     const permit=await api(`/requests/${id}/acceptance-permit`,"POST");
+     const terms=permit.terms;
+     if(terms.seller.toLowerCase()!==user.wallet?.toLowerCase())throw new Error("Vincula la billetera vendedora.");
+     if(!window.confirm(`Aceptar la compra del NFT ${terms.tokenId} por ${eth(terms.priceWei)} ETH de prueba en ${networkName(permit.chainId)}. La reserva vence el ${date(terms.sigExpiry)}.`)){
+       feedback("La reserva permanece activa hasta comprobar su vencimiento.","pending");return;
+     }
+     return chainAction({type:"market",method:"accept",args:[terms,permit.signature],permit,label:"Aceptación de compraventa"});
+   }
+   case "agreement-action": {
+     const latest=await api("/agreements/"+id);
+     if(!latest.actions.includes(d.operation)||d.operation==="withdraw")throw new Error("La operación ya no está disponible.");
+     const summary=`${operations[d.operation]} · NFT ${latest.tokenId} · ${eth(latest.priceWei)} ETH · ${networkName((await config()).chainId)}`;
+     return chainAction({summary,type:"market",method:d.operation,args:[d.id],value:d.operation==="deposit"?latest.priceWei:undefined,label:operations[d.operation]});
+   }
+   case "withdraw": {
+     const latest=await api("/agreements");
+     if(latest.stale||BigInt(latest.creditWei)<=0n)throw new Error("El crédito aún no está disponible para retirar.");
+     return chainAction({type:"market",method:"withdraw",args:[latest.creditWei],label:"Retiro de crédito"});
+   }
+ }
+}
+
+async function run(control,action) {
+ if(busy||control?.disabled)return;
+ busy=true;
+ if(control)control.disabled=true;
+ const ticket=renderId;
+ feedback("Procesando…","pending");
+ try {
+   await action();
+   const node=main.querySelector("#feedback");
+   if(ticket===renderId&&node?.textContent==="Procesando…")feedback("");
+ } catch(error) {if(ticket===renderId)feedback(friendlyError(error),"error");}
+ finally {busy=false;if(control)control.disabled=false;}
+}
+
+document.addEventListener("click",(event)=>{
+ const control=event.target.closest("[data-action]");
+ if(control)run(control,()=>processButton(control.dataset.action,control.dataset));
+});
+main.addEventListener("submit",(event)=>{
+ event.preventDefault();
+ const element=event.target;
+ if(!element.dataset.form)return;
+ const data=new FormData(element);
+ run(event.submitter,()=>processForm(element.dataset.form,element.dataset.id,Object.fromEntries(data),data));
+});
+main.addEventListener("input",(event)=>{
+ const form=event.target.closest("#filters");
+ if(!form)return;
+ const {search,zone,state}=Object.fromEntries(new FormData(form));
+ const plain=(value)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const results=context.listings.filter((item)=>
+   (!zone||item.zone===zone)&&(!state||item.state===state)&&plain(item.title+" "+item.zone+" "+item.summary).includes(plain(search.trim())));
+ main.querySelector("#results").innerHTML=results.length?results.map(land).join(""):empty("Sin coincidencias","Prueba con otro nombre o filtra por otra zona.");
+});
+const menu=document.querySelector(".menu-toggle");
+menu.addEventListener("click",()=>menu.setAttribute("aria-expanded",String(mast.classList.toggle("open"))));
+document.querySelector(".skip").addEventListener("click",(event)=>{event.preventDefault();main.focus();});
+window.addEventListener("hashchange",()=>{
+ mast.classList.remove("open");menu.setAttribute("aria-expanded","false");window.scrollTo(0,0);render({focus:true});
+});
+window.addEventListener("predio-wallet",paintWallet);
+render();

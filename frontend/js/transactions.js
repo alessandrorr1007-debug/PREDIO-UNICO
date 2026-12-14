@@ -1,0 +1,74 @@
+import { api, segment } from "./api.js";
+import { sendContract } from "./web3.js";
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const key = (user) => "predio-tx-" + user.id;
+export function history(user) {
+  try { return JSON.parse(localStorage.getItem(key(user)) || "[]"); } catch { return []; }
+}
+function remember(user, item) {
+  try {
+    const items = [item, ...history(user).filter(({ hash }) => hash !== item.hash)].slice(0, 12);
+    localStorage.setItem(key(user), JSON.stringify(items));
+  } catch { /* La operación también puede consultarse por el hash. */ }
+}
+export async function refreshHistory(user) {
+  const results = await Promise.all(history(user).map(async (entry) => {
+    try {
+      const url = "/transactions/" + segment(entry.hash);
+      const { state } = await api(url).catch(async (error) => {
+        if (error.status !== 404) throw error;
+        await api("/transactions", "POST", { hash: entry.hash });
+        return api(url);
+      });
+      const wasConfirmed = Boolean(entry.wasConfirmed || ["confirmed", "reorganized"].includes(entry.state) || state === "confirmed");
+      const display = state === "pending" && wasConfirmed ? "reorganized" : state;
+      return { ...entry, state: display, wasConfirmed };
+    } catch { return entry; }
+  }));
+  for (const item of [...results].reverse()) remember(user, item);
+  return results;
+}
+
+export async function transact(options, report) {
+  const { user, label } = options;
+  report(options.summary ? options.summary+" · Revisa MetaMask." : "Revisa la operación en MetaMask.", "pending");
+  let tx = await sendContract(options);
+  let item = { hash: tx.hash, label, state: "pending" };
+  remember(user, item);
+  report("Transacción enviada. Esperando inclusión en la red de prueba.", "pending");
+  await api("/transactions", "POST", { hash: tx.hash }).catch(() => {});
+  try {
+    const receipt = await tx.wait(1, 60000);
+    if (!receipt) return { ...item, state: "pending" };
+  } catch (error) {
+    if (error.code === "TRANSACTION_REPLACED") {
+      if (error.cancelled) {
+        remember(user, { ...item, state: "cancelled" });
+        return { ...item, state: "cancelled" };
+      }
+      remember(user, { ...item, state: "replaced" });
+      tx = error.replacement;
+      item = { hash: tx.hash, label, state: "pending" };
+      remember(user, item);
+    } else if (error.receipt?.status === 0) {
+      remember(user, { ...item, state: "failed" });
+      return { ...item, state: "failed" };
+    } else if (error.code === "TIMEOUT") {
+      return item;
+    } else throw error;
+  }
+  report("Recibo detectado. Esperando la verificación del servidor.", "pending");
+  await api("/transactions", "POST", { hash: tx.hash }).catch(() => {});
+  for (let i = 0; i < 12; i++) {
+    const status = await api("/transactions/" + segment(tx.hash)).catch(() => null);
+    if (["confirmed", "failed"].includes(status?.state)) {
+      item.state = status.state;
+      item.wasConfirmed = status.state === "confirmed";
+      remember(user, item);
+      return item;
+    }
+    await sleep(1400);
+  }
+  return item;
+}

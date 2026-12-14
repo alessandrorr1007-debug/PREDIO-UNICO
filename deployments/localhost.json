@@ -1,0 +1,52 @@
+{
+  "network": "localhost",
+  "chainId": 31337,
+  "compiler": {
+    "version": "0.8.34",
+    "evmVersion": "prague",
+    "optimizerRuns": 200,
+    "profile": "production"
+  },
+  "settings": {
+    "initializer": "0x46e79E58fc7Ff2d39c5456Fc6fB7A26DcA61B258",
+    "admin": "0xFAb25a099c8d6E5d26e29fD1310d9E989C0D1c7A",
+    "attestationSigner": "0x3A0d7F29a21bD47DF9a73AfB88F3a907A5FDcCFB",
+    "acceptanceSigner": "0x6F7826523de9D1E5aBBaaFfd5741b064284aFD19",
+    "adminDelay": 3600,
+    "metadataBaseURI": "https://predios.example/metadata/"
+  },
+  "genesisHash": "0xe29dc154caab41eed6f0fb6e957b50ae70874c6983730db090e626121f7e894a",
+  "contracts": {
+    "PredioNFT": {
+      "address": "0x9e9a9de52913d38E5AC8f547a4F00eE6d68f8d8a",
+      "hash": "0xd683a3700ebc6f123721add1637ef89baa2d68a32a15098bb0203adc1d44f4b8",
+      "blockNumber": 1,
+      "blockHash": "0x7d9cb3de344f43d0c09a876495c61e6f0ee5e46fb1cbd94e01a3845ef5bda7ac",
+      "gasUsed": "3052872",
+      "runtimeHash": "0xcb5a2237e5c8d60afae7f6d6701d5a2c6cf3e87a792390d211fe74f0d09b7d09",
+      "creationBytecodeHash": "0x24693654fc4c9cd98ceb34f3d8a56b4d8978be1bb7077c691458902d93608a44",
+      "buildInfoId": "solc-0_8_34-72c1ca937040338aab5a1675bc2622d241a3d9d9",
+      "estimatedGas": "3052872",
+      "abi": "abi/PredioNFT.json"
+    },
+    "PredioMarketplace": {
+      "address": "0x7C7502Ba405ecfd1ebD4aACC8dc4e6666b933727",
+      "hash": "0x3550d9a6ccf008aab8b1e459642ee0cb0c20a52d00f4bba124201b60d9669dcc",
+      "blockNumber": 2,
+      "blockHash": "0x6147a18c058239aa0e95fd3cf879d26548f520d1db35df62de9b7ffd746cba0e",
+      "gasUsed": "2498253",
+      "runtimeHash": "0xa2e86c2afbc124e2508be3501c200a44182c1ce70945e68819b154fadfe54046",
+      "creationBytecodeHash": "0xf9780390c346dd5c05d60f884248c9c213029c77ad05ad1dcdc7092d1267ef69",
+      "buildInfoId": "solc-0_8_34-d0276507a7760d62b8201d5f0167909da54884b3",
+      "estimatedGas": "2498253",
+      "abi": "abi/PredioMarketplace.json"
+    }
+  },
+  "binding": {
+    "hash": "0x3efb1f4924270bde55ad298f604e6beb480bd37a199e75a7752417c480c904b7",
+    "blockNumber": 3,
+    "blockHash": "0x97aefd3fa0e41af25819d7ccd6aa8d912025279e0cc0663422028b50eacad721",
+    "gasUsed": "51178",
+    "estimatedGas": "51178"
+  }
+}

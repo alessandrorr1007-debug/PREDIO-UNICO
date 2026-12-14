@@ -1,0 +1,37 @@
+{
+  "name": "predio-unico",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prototipo académico de registro y compraventa simulada de predios.",
+  "engines": {
+    "node": "24.14.1",
+    "npm": "11.11.0"
+  },
+  "scripts": {
+    "hardhat": "node scripts/hardhat.js",
+    "compile": "node scripts/hardhat.js compile",
+    "test": "node scripts/hardhat.js test",
+    "test:contracts": "node scripts/hardhat.js test mocha",
+    "test:integration": "node scripts/hardhat.js test mocha test/integration/blockchain.test.js",
+    "node:local": "node scripts/hardhat.js node --network hardhat --hostname 127.0.0.1 --port 8545",
+    "start": "node backend/server.js",
+    "start:local": "node backend/server.js",
+    "db:provision": "node scripts/provision-db.js",
+    "db:migrate": "node scripts/migrate.js",
+    "db:bootstrap-admin": "node scripts/bootstrap-admin.js",
+    "test:api": "node --test backend/test/phase5.test.js"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.6.1",
+    "ethers": "6.17.0",
+    "express": "5.3.0",
+    "multer": "2.5.0",
+    "mysql2": "3.26.1",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "4.0.0",
+    "hardhat": "3.24.0"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "chainId": 31337,
+  "cursor": {
+    "height": 19,
+    "blockHash": "0x3ab698b6352a7e8faa2180fc82da7c3574b5ba08e77c0bbb3946b2374bdd747c"
+  },
+  "contracts": {
+    "nft": "0x0d00fa9Bd3Fc63086847F07827D4Aac926B4AA82",
+    "market": "0x8b88208AcD2910A384C7EcCA9DF966AB9FA06292"
+  },
+  "checks": [
+    {
+      "agreementId": 1,
+      "tokenId": "1",
+      "state": "settled",
+      "priceWei": "50000000000000000",
+      "owner": "0x9160835de2ed4b25e4fc5282e7ded28f214d4bff",
+      "beneficiary": "0x442caf0b82af50ecce94bf402d06b7b82da6cb1b",
+      "remainingCreditWei": "0"
+    },
+    {
+      "agreementId": 2,
+      "tokenId": "2",
+      "state": "expired",
+      "priceWei": "75000000000000000",
+      "owner": "0x442caf0b82af50ecce94bf402d06b7b82da6cb1b",
+      "beneficiary": "0x9160835de2ed4b25e4fc5282e7ded28f214d4bff",
+      "remainingCreditWei": "0"
+    }
+  ],
+  "events": [
+    {
+      "height": 11,
+      "hash": "0xa802895c27aee287cc2540e2ebcfb36ad47e9dddc5bbb1d2930b24fa6da77f23",
+      "kind": "AgreementAccepted"
+    },
+    {
+      "height": 12,
+      "hash": "0xf45e53d64256031ce3101e517a541bf8f56906b365f84fe8e3e85824c7ce7367",
+      "kind": "DepositReceived"
+    },
+    {
+      "height": 13,
+      "hash": "0x3924a4225461553340c0f72b9fbae50501da21a41e4f82bfa291ab4a88c65135",
+      "kind": "CreditAccrued"
+    },
+    {
+      "height": 13,
+      "hash": "0x3924a4225461553340c0f72b9fbae50501da21a41e4f82bfa291ab4a88c65135",
+      "kind": "AgreementSettled"
+    },
+    {
+      "height": 14,
+      "hash": "0x69cc58bd51c9fc77d3534c55af07b8011cf33b388d2f9bc17a4224d33fbc1f09",
+      "kind": "CreditWithdrawn"
+    },
+    {
+      "height": 15,
+      "hash": "0xec31aaa2c75ff5978f4080d5b25a10f2dccc975ae17e0527a04baf4536297173",
+      "kind": "AgreementAccepted"
+    },
+    {
+      "height": 16,
+      "hash": "0xe2cc101aa40f4d141f44ebfc60eb090290299b085c4e3f05f400970ab3486152",
+      "kind": "DepositReceived"
+    },
+    {
+      "height": 18,
+      "hash": "0x4492db487de5c2e4180aac3ade8bf5b2b98cd8fceb1f1f428d30bc050cfd3ea4",
+      "kind": "CreditAccrued"
+    },
+    {
+      "height": 18,
+      "hash": "0x4492db487de5c2e4180aac3ade8bf5b2b98cd8fceb1f1f428d30bc050cfd3ea4",
+      "kind": "AgreementExpired"
+    },
+    {
+      "height": 19,
+      "hash": "0xfbd41ea1d37ff7a953f0d5547d0e9de6f0de48337513b62bfa30e2495934024e",
+      "kind": "CreditWithdrawn"
+    }
+  ]
+}
