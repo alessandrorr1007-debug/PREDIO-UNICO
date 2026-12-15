@@ -399,3 +399,14 @@ El usuario confirmó el escaneo real del QR en iPhone y la validación multidisp
 Se compararon las dos rutas de metadatos de cada token con su ficha anónima. Coincidieron nombre, descripción, enlace, área, zona, red, contrato y token. Para los nueve eventos se comprobó el recibo exitoso, el bloque canónico, el índice del evento y el contrato emisor. Los JSON conservan las direcciones locales de la aplicación. La lectura directa de tokenURI en Hardhat devolvió https://predios.example/metadata/4 y https://predios.example/metadata/5, referencias de ensayo. No se modificaron los contratos ni se fijó una dirección temporal en cadena.
 
 La prueba HTTPS sirvió una copia temporal de los campos públicos de ambos NFT. Se decodificaron ambos QR y se comprobó que external_url abría la ficha correspondiente y que los hashes del historial aparecían en ella. Las rutas de sesión, configuración, RPC, almacenamiento, salud y otros NFT probadas devolvieron 404. El túnel solo apuntaba al servidor temporal de loopback en el puerto 18421. Tras el cierre se verificó la ausencia de escucha y del proceso de reenvío, y la URL externa de metadatos devolvió HTTP 502.
+
+### Capturas móviles de T-021
+
+El 15 de diciembre de 2026 se incorporaron las seis capturas originales aportadas por el usuario. Se comprobó por SHA-256 que las copias son idénticas a los adjuntos. Los nueve eventos visibles coinciden con los registros JSON anteriores en tipo, bloque e índice.
+
+| Predio | Capturas | Resultado |
+| --- | --- | --- |
+| NFT 4 · Moche | [Ficha](evidencias/fase7/movil-4-ficha.png) · [QR y primeros eventos](evidencias/fase7/movil-4-qr.png) · [Liquidación](evidencias/fase7/movil-4-liquidacion.png) | Transferencia y liquidación en el bloque 47, eventos 1 y 2. |
+| NFT 5 · Laredo | [Ficha](evidencias/fase7/movil-5-ficha.png) · [Historial](evidencias/fase7/movil-5-historial.png) · [Vencimiento](evidencias/fase7/movil-5-vencimiento.png) | Acuerdo vencido en el bloque 57, evento 1. |
+
+Las imágenes muestran el enlace a los metadatos ERC-721. Su contenido se verificó por separado mediante la API. El QR pertenece a la demostración temporal ya cerrada.
