@@ -24,10 +24,11 @@ const money = (value) => h(eth(value))+" ETH";
 const short = (value) => value?value.slice(0,8)+"…"+value.slice(-4):"Sin conectar";
 const grid = (items, label) => items.length ? `<div class="grid">${items.join("")}</div>` : empty(label);
 
+const passport = id => `<a class="button secondary" href="/pasaporte/${s(id)}" target="_blank" rel="noopener noreferrer">Ver pasaporte</a>`;
 export function land(item) {
  return `<article class="card land"><div class="land-cover"><span>Imagen ilustrativa</span></div><div class="land-body">
  <div class="section-head">${tag(item.state)}<span class="subtle">${h(item.area)} m²</span></div><h3>${h(item.title)}</h3><p>${h(item.zone)}</p>
- <div class="row"><strong class="metric">${money(item.priceWei)}</strong>${link("Ver terreno","terreno",item.id)}</div></div></article>`;
+ <div class="row"><strong class="metric">${money(item.priceWei)}</strong>${link("Ver terreno","terreno",item.id)}${passport(item.tokenId)}</div></div></article>`;
 }
 
 function home(listings,user) {
@@ -76,14 +77,14 @@ function draft() {
 
 function properties(data,listings,onlyListings) {
  const management=
- ` <section><h2>Mis publicaciones</h2>${grid(listings.listings.map((item)=>`<article class="card">${tag(item.state)}<h3>${h(item.title)}</h3><p>${money(item.priceWei)} · Revisión ${h(item.revision)}</p>
+ ` <section><h2>Mis publicaciones</h2>${grid(listings.listings.map((item)=>`<article class="card">${tag(item.state)}<h3>${h(item.title)}</h3><p>${money(item.priceWei)} · Revisión ${h(item.revision)}</p>${passport(item.tokenId)}
  ${item.state==="available"?form("listing-edit",hidden("revision",item.revision)+field("price","Nuevo precio (ETH)",`inputmode="decimal" value="${h(eth(item.priceWei))}" required`),"Cambiar precio",item.id)+
  `<div class="row">${btn("Cerrar publicación","listing-close",{id:item.id,revision:item.revision},"danger")}</div>`:item.expiresAt?`<p>Permiso reservado hasta ${h(date(item.expiresAt))}.</p>`:""}</article>`),"Sin publicaciones")}</section>`;
  if(onlyListings)return head("Publicaciones","Actualiza precios y administra la disponibilidad de tus terrenos.")+stale(listings.stale)+management;
  return head("Mis predios","Consulta expedientes, sigue su validación y administra tus terrenos tokenizados.")+stale(data.stale||listings.stale)+
  `<section><div class="section-head"><h2>Expedientes</h2>${link("Registrar terreno","registro-predio","","")}</div>
  ${grid(data.properties.map((item)=>`<article class="card">${tag(item.state)}<h3>${h(item.title)}</h3><p>${h(item.zone)} · Versión ${h(item.current_version)}</p>${link("Abrir expediente","expediente",item.id)}</article>`),"Aún no tienes expedientes")}</section>
- <section><h2>NFT en mi billetera</h2>${grid(data.tokens.map((item)=>`<article class="card"><h3>${h(item.title)}</h3><p>${h(item.zone)} · NFT ${h(item.tokenId)}</p>
+ <section><h2>NFT en mi billetera</h2>${grid(data.tokens.map((item)=>`<article class="card"><h3>${h(item.title)}</h3><p>${h(item.zone)} · NFT ${h(item.tokenId)}</p>${passport(item.tokenId)}
  ${listings.listings.some((listing)=>listing.tokenId===item.tokenId&&listing.state!=="closed")?"<p>Este terreno ya está publicado.</p>":
  form("listing-publish",hidden("tokenId",item.tokenId)+field("price","Precio (ETH de prueba)",'inputmode="decimal" placeholder="0.05" required'),"Publicar terreno")}</article>`),"Aún no tienes predios tokenizados")}</section>`;
 
@@ -165,7 +166,7 @@ export async function content({name,id},ctx) {
  if (name==="terreno"&&ids.test(id)) {
    const item=await api("/listings/"+s(id));
    return head(item.title,item.zone)+stale(item.stale)+`<div class="grid two"><article class="card land"><div class="land-cover"><span>Imagen ilustrativa</span></div>
-   <div class="land-body"><h2>Sobre el terreno</h2><p class="details">${h(item.summary)}</p><p>${h(item.area)} m² · NFT ${h(item.tokenId)}</p></div></article>
+   <div class="land-body"><h2>Sobre el terreno</h2><p class="details">${h(item.summary)}</p><p>${h(item.area)} m² · NFT ${h(item.tokenId)}</p>${passport(item.tokenId)}</div></article>
    <section class="panel">${tag(item.state)}<h2>${money(item.priceWei)}</h2><p>Importe en ETH de prueba.</p>
    ${item.state==="available"&&!item.stale?(user?user.wallet?btn("Solicitar compra","request-buy",{id,revision:item.revision},""):link("Vincular billetera","billetera"):link("Ingresa para solicitar","ingresar","","")):""}
    <p class="row">${link("Volver al catálogo","explorar")}</p></section></div>`;
@@ -177,7 +178,7 @@ export async function content({name,id},ctx) {
  if(name==="adquiridos"){
    const data=await api("/properties/mine");
    return head("Propiedades adquiridas","Titularidad digital de tu billetera en la red de prueba.")+stale(data.stale)+
-   grid(data.tokens.map(item=>`<article class="card land"><div class="land-cover"><span>Imagen ilustrativa</span></div><div class="land-body"><span class="tag">NFT ${h(item.tokenId)}</span><h3>${h(item.title)}</h3><p>${h(item.zone)} · ${h(item.area)} m²</p><p>${h(item.summary)}</p></div></article>`),"Aún no tienes propiedades adquiridas");
+   grid(data.tokens.map(item=>`<article class="card land"><div class="land-cover"><span>Imagen ilustrativa</span></div><div class="land-body"><span class="tag">NFT ${h(item.tokenId)}</span><h3>${h(item.title)}</h3><p>${h(item.zone)} · ${h(item.area)} m²</p><p>${h(item.summary)}</p>${passport(item.tokenId)}</div></article>`),"Aún no tienes propiedades adquiridas");
  }
  if(name==="publicaciones")return properties(null,await api("/listings/mine"),true);
  if (name==="billetera") return head("Mi billetera","Conecta MetaMask para verificar tu dirección y autorizar operaciones de prueba.")+`<section class="panel form-panel details" id="wallet-state">${walletMarkup(user,chain?.chainId,oldProof)}</section>`;
@@ -189,7 +190,7 @@ export async function content({name,id},ctx) {
    const item=await api("/agreements/"+s(id));
    return head("Acuerdo "+id,"El servidor verifica la inclusión y el estado de la operación.")+stale(item.stale)+
    `<section class="panel form-panel details">${tag(item.state)}<h2>${money(item.priceWei)}</h2><p>NFT ${h(item.tokenId)} · Vence el ${h(date(item.expiresAt))}</p>
-   <p>Vendedor: <code>${h(item.seller)}</code><br>Comprador: <code>${h(item.buyer)}</code></p><p>Tu crédito: ${money(item.creditWei)}</p>
+   ${passport(item.tokenId)}<p>Vendedor: <code>${h(item.seller)}</code><br>Comprador: <code>${h(item.buyer)}</code></p><p>Tu crédito: ${money(item.creditWei)}</p>
    <div class="row">${item.actions.map((action)=>btn(operations[action],action==="withdraw"?"withdraw":"agreement-action",{id,operation:action},"")).join("")}</div></section>`;
  }
  if (name==="validador") return head("Validación institucional","Consulta y decide sobre expedientes asignados a tu cuenta.")+

@@ -1,6 +1,6 @@
 # Plan de trabajo de PredioÚnico
 
-**Versión 0.2 · 13 de diciembre de 2026 · Actualización de la Fase 6**
+**Versión 0.3 · 15 de diciembre de 2026 · Fase 7**
 
 ## 1. Base y alcance
 
@@ -160,7 +160,7 @@ Prefijo `/api/v1`. Las listas usan cursor cuando corresponda. Los cambios confir
 - **Validación.** `GET /review/queue` devuelve asignaciones. `POST /review/:id/decision` recibe versión, resultado y motivo. `POST /review/:id/approval-permit` devuelve datos tipados y constancia del servidor para que el validador firme la transacción en MetaMask. La emisión usa la versión aprobada y la dirección verificada. Una sustitución requiere la invalidación canónica previa.
 - **Ofertas y solicitudes.** `GET /listings` y `GET /listings/:id` entregan catálogo público. `POST /listings` recibe token y precio. `PATCH /listings/:id` recibe precio y revisión esperada. `DELETE /listings/:id` cierra la oferta disponible. `POST /listings/:id/requests` recibe revisión, 201. `GET /requests/mine` lista compras y solicitudes para vender. `POST /requests/:id/withdraw` y `POST /requests/:id/reject` devuelven estado. `POST /requests/:id/acceptance-permit` devuelve términos exactos, firma y expiración, o 409 con causa y reserva.
 - **Acuerdos y cadena.** `GET /agreements/:id` devuelve a las partes términos, crédito y acciones habilitadas. `POST /transactions` recibe hash y contexto esperado, devuelve 202. `GET /transactions/:hash` devuelve estado y referencia verificable para el usuario autorizado. Aceptar, depositar, liquidar, cancelar, cerrar y retirar se envían desde MetaMask al contrato.
-- **Pasaporte.** `GET /passports/:id`, `GET /passports/:id/history` y `GET /passports/:id/qr` entregan ficha, historial y QR público. `GET /metadata/:tokenId` entrega metadatos ERC-721 permitidos. Respuestas incluyen aviso de desfase si corresponde.
+- **Pasaporte.** `GET /passports/:id`, `GET /passports/:id/history` y `GET /passports/:id/qr` entregan ficha, historial y QR público. `GET /metadata/:tokenId` entrega metadatos ERC-721 permitidos. Respuestas incluyen aviso de desfase si corresponde. La ficha /pasaporte/:chainId/:contract/:id tiene un acceso breve /pasaporte/:id. El QR usa el origen configurado. La página lee la proyección canónica y vuelve a consultarla cada 15 segundos mientras está visible. Los enlaces a Etherscan requieren chainId 11155111. El escaneo externo requiere HTTPS autorizado y queda pendiente antes de fijar la URI pública.
 - **Administración.** `GET /admin/users`, `PATCH /admin/users/:id/status`, `POST /admin/reviews/:id/assignment`, `GET /admin/validators`, `GET /admin/settings`, `GET /admin/audit` y `GET /admin/sync`. Alta/revocación de validador y cambio de plazo se firman con MetaMask y se auditan contra los eventos. Los registros sanitizados evitan contraseñas, documentos, URLs con credenciales y firmas.
 
 **Worker.** Sondeo inicial cada 12 segundos, un trabajo a la vez, lotes de hasta 500 bloques con reducción al fallar por límite. Procesar solo red y contratos del manifiesto. Validar recibo, éxito, bloque e identidad de cada evento y ordenar por número de bloque, índice de transacción y log. Tomar bloqueo de cursor y aplicar cursor, eventos y vistas en la misma transacción SQL. Confirmar con la primera inclusión canónica. Casos fallidos y reemplazos se verifican sin acreditar fondos a partir del hash del cliente.

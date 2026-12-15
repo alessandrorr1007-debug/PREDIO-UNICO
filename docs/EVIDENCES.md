@@ -1,6 +1,6 @@
 # Evidencias de PredioÚnico
 
-**Estado vigente al 14 de diciembre de 2026.** [Fase 6 cerrada](#cierre-de-la-fase-6). Los estados parciales anteriores forman parte de la bitácora.
+**15 de diciembre de 2026.** [Fase 7 local](#fase-7-local) · [Fase 6 aprobada](#cierre-de-la-fase-6). Los registros anteriores son históricos.
 
 **6 de diciembre de 2026 · Configuración local · T-001 a T-003**
 
@@ -374,3 +374,13 @@ Las dos ejecuciones finales de navegador utilizaron entornos separados, cuentas 
 Se respaldó MySQL antes de aplicar la migración 005. La base activa conservó seis cuentas vinculadas, dos compradores, dos vendedores, un administrador y un validador. El control del servidor rechaza perfiles ausentes, privilegios institucionales en el registro y acciones del otro perfil. También se probó la elección única para cuentas antiguas sin clasificar. El frontend oculta la navegación pública al iniciar sesión y bloquea rutas incompatibles. Los contratos inteligentes permanecen sin cambios.
 
 [Registro y capturas por perfil](PERFILES.md) · [Panel del comprador](evidencias/fase6/comprador-1366.png) · [Panel del vendedor](evidencias/fase6/vendedor-1366.png)
+## Fase 7 local
+
+15 de diciembre de 2026 · T-021 y T-022 · 21/29 (72,4 %). Cierre aprobado de Fase 6 conservado en Git en 539992b. Fase 8 sin iniciar.
+
+- **T-021.** En Chrome sin sesión, `node frontend/test/passports.mjs` decodificó con jsQR el PNG servido por la API dentro del navegador y abrió su dirección exacta. [NFT 4 a 360 px](evidencias/fase7/nft-4.png) y [NFT 5 a 1280 px](evidencias/fase7/nft-5.png). Sin cookies ni desborde horizontal, hash desplegable y respuesta 404 para 999999. Se verificó el acceso anónimo a los metadatos y la lista de campos permitidos.
+- **Límite de T-021.** El QR apunta al equipo local. La revisión automática bloqueó el lanzamiento de WebView por ADB. Falta escanear desde otro dispositivo con un origen HTTPS académico autorizado y comprobar la misma ficha sin sesión. No se cambió el tokenURI de los contratos existentes.
+- **T-022.** Red 31337, contrato NFT `0xc8b41d08a0ce8121a0f5e49c42d55c73b4dee34f`. Cinco eventos para el NFT 4 liquidado y cuatro para el NFT 5 vencido. Historial ordenado por bloque e índice. Los depósitos se enlazan mediante la aceptación canónica. Los retiros agregados se excluyen. La API local respondió con MySQL operativo, altura 65 y stale=false.
+- **Regresión.** `node scripts/test-api.js` (npm run test:api:isolated) pasó 14/14 con MySQL de ensayo y Hardhat en 18545, incluidos permisos, reorganización, desfase y recuperación del RPC. `node scripts/hardhat.js test mocha` pasó 40/40 de contratos e integración. Los dos casos unitarios de API también detectados por Hardhat se cuentan una sola vez. El enlace de Etherscan se probó con una transacción de ensayo para 11155111. Sin despliegue en Sepolia.
+- **Interfaz.** Pasaron roles.mjs con capturas redirigidas al directorio temporal para preservar la Fase 6, accessibility.mjs a 360 y 1280 px y t020-wallet-mobile.mjs con proveedor simulado.
+- **Flujo completo.** `node frontend/test/isolated.mjs` terminó con código 0 en el puerto 13006. Se comprobaron la reserva tras cambiar de sesión, la transferencia y el retiro del vendedor, y la devolución por vencimiento con el NFT en poder del vendedor. Se utilizó una billetera de prueba simulada.

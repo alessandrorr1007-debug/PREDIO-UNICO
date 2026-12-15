@@ -1,3 +1,4 @@
+import { installPassports } from "./routes/passports.js";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import express from "express";
@@ -33,6 +34,7 @@ export function createApp({ pool, config, chain }) {
     req.body ??= {};
     next();
   });
+  installPassports(app, pool, config, chain);
   const api = express.Router();
   api.use(loadSession(pool));
   api.use("/auth", authRoutes(pool, config.origin.startsWith("https:")));

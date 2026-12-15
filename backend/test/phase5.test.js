@@ -1,3 +1,5 @@
+import jsQR from "jsqr";
+import { PNG } from "pngjs";
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { execFile } from "node:child_process";
@@ -263,6 +265,27 @@ test("expedientes, PDF privado, subsanación, aprobación firmada y emisión rea
   await api("POST", `/review/${property.id}/approval-permit`, { version: 2 }, validator, 409);
 });
 
+test("pasaporte anónimo, QR, metadatos y ficha inexistente", async () => {
+  const {data:p}=await api("GET","/passports/1");
+  assert.equal(p.contract,nft.target.toLowerCase());
+  assert.equal(p.stale,false);
+  assert.equal(p.url,origin+"/pasaporte/31337/"+p.contract+"/1");
+  const image=await fetch(base+"/api/v1/passports/1/qr");
+  assert.equal(image.headers.get("content-type"),"image/png");
+  const {width,height,data}=PNG.sync.read(Buffer.from(await image.arrayBuffer()));
+  assert.equal(jsQR(new Uint8ClampedArray(data),width,height).data,p.url);
+  const html=await fetch(base+new URL(p.url).pathname);
+  assert.equal(html.status,200);
+  assert.equal(html.headers.get("set-cookie"),null);
+  const meta=await (await fetch(base+"/metadata/1")).json();
+  assert.equal(meta.external_url,p.url);
+  const text=JSON.stringify([p,meta,await html.text(),(await api("GET","/passports/1/history")).data]);
+  for(const secret of [seller.email,seller.wallet.address.toLowerCase(),property.id,"REG-00000001","versionRef","storage_key",".pdf","recipient","requestRef"]) assert(!text.includes(secret),secret);
+  for(const path of ["/passports/999","/passports/999/history","/passports/999/qr","/metadata/999"]) await api("GET",path,null,null,404);
+  for(const path of ["/passports/0","/passports/01","/passports/-1"]) await api("GET",path,null,null,400);
+  assert.equal((await fetch(base+"/pasaporte/31337/"+p.contract+"/999")).status,404);
+});
+
 test("publicación, solicitudes, reserva durable, aceptación tardía y proyección de venta", async () => {
   const listing = (await api("POST", "/listings", { tokenId: "1", priceWei: price }, seller, 201)).data;
   await api("POST", `/listings/${listing.id}/requests`, { revision: 1 }, seller, 403);
@@ -288,6 +311,8 @@ test("publicación, solicitudes, reserva durable, aceptación tardía y proyecci
   assert.equal((await api("GET", `/transactions/${issued.hash}`, null, seller)).data.state, "confirmed");
   await api("GET", `/transactions/${issued.hash}`, null, buyer, 404);
 
+  const passportURL=(await api("GET","/passports/1")).data.url;
+  const publicHistory=async()=> (await api("GET","/passports/1/history")).data;
   const branch = await provider.send("evm_snapshot", []);
   await send(market.connect(buyer.wallet).deposit(accepted.agreementId, { value: price }));
   await send(market.connect(seller.wallet).settle(accepted.agreementId));
@@ -296,6 +321,11 @@ test("publicación, solicitudes, reserva durable, aceptación tardía y proyecci
   const detail = () => api("GET", `/agreements/${accepted.agreementId}`, null, seller);
   assert.equal((await detail()).data.creditWei, price);
   assert.equal((await api("GET", "/properties/mine", null, buyer)).data.tokens[0].tokenId, "1");
+  const soldHistory=await publicHistory();
+  assert.equal((await api("GET","/passports/1")).data.url,passportURL);
+  assert.deepEqual(soldHistory.events.map(e=>e.kind),["PropertyMinted","AgreementAccepted","DepositReceived","Transfer","AgreementSettled"]);
+  assert.equal(soldHistory.events[3].hash,soldHistory.events[4].hash);
+  assert(soldHistory.events[3].index<soldHistory.events[4].index);
   const candidate = tempKey();
   await api("POST", "/wallet/change", {
     password, old: await proof(seller, "change-old"), next: await proof(seller, "change-new", candidate),
@@ -304,10 +334,16 @@ test("publicación, solicitudes, reserva durable, aceptación tardía y proyecci
   // El respaldo o la punta reducida no deben confundirse con una bifurcación verificada.
   assert.equal(await chain.sync(), false);
   assert.equal((await api("GET", "/health")).data.stale, true);
+  assert.deepEqual(await publicHistory(),{...soldHistory,stale:true});
+  assert((await api("GET","/metadata/1")).data.stale);
   await provider.send("evm_mine", []);
   await provider.send("evm_mine", []);
   await sync();
   assert.equal((await detail()).data.state, "waiting");
+  const canonical=await publicHistory();
+  assert.equal(canonical.stale,false);
+  assert.deepEqual(canonical.events.map(e=>e.kind),["PropertyMinted","AgreementAccepted"]);
+  assert(!JSON.stringify(canonical).includes(soldHistory.events[4].hash));
   assert.equal((await detail()).data.creditWei, "0");
   assert.equal((await api("GET", "/properties/mine", null, buyer)).data.tokens.length, 0);
 });

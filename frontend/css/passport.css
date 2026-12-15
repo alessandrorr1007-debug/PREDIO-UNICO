@@ -1,0 +1,24 @@
+.passport{max-width:1050px;overflow-wrap:anywhere}
+.passport-card{display:grid;grid-template-columns:minmax(0,1fr) 248px;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:white}
+.passport-info{background:linear-gradient(110deg,#082f2cfa,#093e35e8 56%,#093e35cf),url('/ui/assets/valle.webp') center/cover;color:white;padding:clamp(22px,4vw,46px)}
+.passport-info .eyebrow{color:#d4f5be}
+.passport-info h1{font-size:clamp(34px,4vw,52px);line-height:1.1}
+.passport-card aside{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:8px;text-align:center}
+.passport-card img{width:min(100%,206px);height:auto;aspect-ratio:1}
+.facts{display:flex;flex-wrap:wrap;gap:18px 34px;border-top:1px solid #ffffff44;padding-top:20px;margin:24px 0 0}
+.facts div:last-child{width:100%}
+dt,time,.timeline li p{font-size:14px;color:var(--muted)}
+.facts dt{color:#cbe4da}
+dd{margin:0;font-weight:600}
+code{font-size:14px;font-weight:400}
+.timeline{padding:clamp(20px,4vw,42px)}
+.timeline ol{list-style:none;margin:26px 0 0 6px;padding:0}
+.timeline li{position:relative;padding:0 0 26px 24px;border-left:2px solid #c9dfd2}
+.timeline li:last-child{border-color:transparent;padding-bottom:0}
+.timeline li:before{content:"";position:absolute;background:var(--emerald);border-radius:50%;width:12px;height:12px;left:-7px;top:6px;box-shadow:0 0 0 4px #e0f3e8}
+.timeline .section-head{align-items:baseline;gap:5px;flex-wrap:wrap;margin:0}
+.timeline h3,.timeline li p{margin-bottom:6px}
+summary{cursor:pointer;color:var(--emerald);font-weight:650;font-size:14px;padding:6px 0}
+details dl{background:var(--soft);border-radius:12px;padding:14px;margin:8px 0}
+dd+dt{margin-top:12px}
+@media(max-width:760px){.passport-card{grid-template-columns:minmax(0,1fr)}.passport-card aside{padding:12px 20px 22px}.passport-card img{width:190px}.passport-info{padding:22px}.mast-inner{gap:6px}.brand{font-size:19px}.button{padding:8px}.passport .timeline{padding:18px}.timeline li{padding-left:17px}}

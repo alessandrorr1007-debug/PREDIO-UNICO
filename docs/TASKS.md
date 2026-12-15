@@ -1,10 +1,10 @@
 # Tareas de implementación de PredioÚnico
 
-**Versión 0.2 · 14 de diciembre de 2026 · Cierre de la Fase 6**
+**Versión 0.3 · 15 de diciembre de 2026 · Fase 7**
 
-T-001 a T-020 verificadas. **20 de 29 tareas completadas (69,0 %)** y 9 pendientes. La Fase 6 está cerrada. La Fase 7 permanece sin iniciar y requiere autorización expresa. [Evidencias](EVIDENCES.md#cierre-de-la-fase-6) · [Perfiles comerciales](PERFILES.md)
+**21 de 29 tareas completadas (72,4 %)**. Fase 6 aprobada. T-022 verificada y T-021 implementada con aceptación multidispositivo pendiente. Quedan 8 tareas abiertas. Fase 8 sin iniciar, sujeta a autorización. [Evidencias](EVIDENCES.md#fase-7-local) · [Perfiles comerciales](PERFILES.md)
 
-Se apoya en CONSTITUTION.md v0.2, SPECIFICATION.md v0.3 y PLAN.md v0.2, en el documento académico del Grupo 02, los ejercicios 000278309_JVL-main y BALLENITAWEB PARTE 8. Los ejemplos del profesor guían permisos, eventos, ERC-721 y separación entre proveedor RPC y firmante. Los nombres de scripts que se citan a continuación son contratos de verificación a crear en sus tareas. Los comandos son para ejecución futura.
+Se apoya en CONSTITUTION.md v0.2, SPECIFICATION.md v0.3 y PLAN.md v0.3, en el documento académico del Grupo 02, los ejercicios 000278309_JVL-main y BALLENITAWEB PARTE 8. Los ejemplos del profesor guían permisos, eventos, ERC-721 y separación entre proveedor RPC y firmante. Los nombres de scripts que se citan a continuación son contratos de verificación a crear en sus tareas. Los comandos son para ejecución futura.
 
 El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran después de T-025 y no condicionan el MVP. Las actividades de pruebas de la fase 8 producen evidencia técnica. La validación final de la etapa SDD se somete al humano después de la revisión de implementación. Desarrollar exclusivamente en Visual Studio Code dentro de `D:\a UPAO\PREDIO UNICO`, sin Remix IDE, React, Angular ni Docker, con datos ficticios y dinero de prueba. La implementación de Fase 1 comienza solo tras la aprobación de este documento.
 
@@ -300,7 +300,7 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 
 ### T-021 · Publicar ficha, QR y metadatos ERC-721
 
-**Fase 7 · Prioridad obligatoria · Estado pendiente**
+**Fase 7 · Prioridad obligatoria · Estado implementada y verificada localmente, pendiente de escaneo externo**
 
 - **Objetivo.** Publicar ficha, QR y metadatos ERC-721.
 - **Descripción técnica.** Servir ficha anónima estable, QR de la misma URL y metadatos con lista permitida. Confirmar host HTTPS de demostración antes de fijar tokenURI de Sepolia.
@@ -309,11 +309,11 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 - **Trazabilidad.** RF-015, RNF-002, RNF-004 · CA-13.
 - **Aceptación.** Escanear QR abre la ficha correcta sin sesión. Datos personales, códigos y PDF quedan fuera de HTML, QR, URI y API pública.
 - **Pruebas.** Escaneo en móvil, accesos anónimos directos, inspección de campos y ficha inexistente.
-- **Verificación futura.** `npm run test:api` y escaneo manual.
+- **Verificación local.** npm run test:api:isolated y node frontend/test/passports.mjs. Falta un origen HTTPS accesible para escanear desde otro dispositivo.
 
 ### T-022 · Mostrar historial verificable y enlaces de Sepolia
 
-**Fase 7 · Prioridad obligatoria · Estado pendiente**
+**Fase 7 · Prioridad obligatoria · Estado verificada en el entorno local**
 
 - **Objetivo.** Mostrar historial verificable y enlaces de Sepolia.
 - **Descripción técnica.** Vincular orden de eventos, contrato, token, hash y enlaces exactos de Etherscan. Separar eventos públicos de estados privados de operación y marcar datos desfasados.
@@ -322,7 +322,7 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 - **Trazabilidad.** RF-016, RF-018, RNF-002 a RNF-005 · CA-14, CA-16.
 - **Aceptación.** El historial muestra solo eventos canónicos, comprobables en el explorador cuando corresponde, y corrige inclusiones descartadas.
 - **Pruebas.** Contrastar orden, enlace, operación huérfana, RPC degradado y ausencia de campos privados.
-- **Verificación futura.** `npm run test:api` · `npm run test:integration`.
+- **Verificación.** npm run test:api:isolated y npm run test:contracts. Enlaces Sepolia probados con datos de ensayo.
 
 ## Fase 8 · Validación técnica y despliegue
 
