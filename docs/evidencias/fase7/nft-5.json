@@ -1,0 +1,73 @@
+{
+  "tokenURI": "https://predios.example/metadata/5",
+  "metadata": {
+    "name": "T-020 Nativo · Vencimiento",
+    "description": "Predio ficticio de prueba T-020.",
+    "external_url": "http://127.0.0.1:3000/pasaporte/31337/0xc8b41d08a0ce8121a0f5e49c42d55c73b4dee34f/5",
+    "attributes": [
+      {
+        "trait_type": "Área (m²)",
+        "value": "147.00"
+      },
+      {
+        "trait_type": "Zona",
+        "value": "Sector ficticio Laredo"
+      },
+      {
+        "trait_type": "Red",
+        "value": "Hardhat local"
+      },
+      {
+        "trait_type": "Contrato",
+        "value": "0xc8b41d08a0ce8121a0f5e49c42d55c73b4dee34f"
+      },
+      {
+        "trait_type": "Token",
+        "value": "5"
+      }
+    ],
+    "stale": false
+  },
+  "history": {
+    "id": "31337/0xc8b41d08a0ce8121a0f5e49c42d55c73b4dee34f/5",
+    "stale": false,
+    "events": [
+      {
+        "kind": "PropertyMinted",
+        "contract": "0xc8b41d08a0ce8121a0f5e49c42d55c73b4dee34f",
+        "hash": "0xa1dfe3981797f81bb415236804ccdb5603dda37ec15122a6bde6546645e1b95b",
+        "block": 25,
+        "index": 1,
+        "timestamp": 1797171044,
+        "explorer": null
+      },
+      {
+        "kind": "AgreementAccepted",
+        "contract": "0x908598c3e01d008a9d9042e7b7cf950fe3635000",
+        "hash": "0x30866a823b8f9470b99b1d64b15545c1f16d3b8cdf946243a0e35870ea2ffa70",
+        "block": 35,
+        "index": 0,
+        "timestamp": 1797201064,
+        "explorer": null
+      },
+      {
+        "kind": "DepositReceived",
+        "contract": "0x908598c3e01d008a9d9042e7b7cf950fe3635000",
+        "hash": "0xab681a26e387459981412d02dfca9edbb959aa2594a9e054e9ef341a56d4aadd",
+        "block": 42,
+        "index": 0,
+        "timestamp": 1797201462,
+        "explorer": null
+      },
+      {
+        "kind": "AgreementExpired",
+        "contract": "0x908598c3e01d008a9d9042e7b7cf950fe3635000",
+        "hash": "0x5bf4153f6069ab085b3c8953942ac4bd1e3dd2b70234e963a00175b653ace926",
+        "block": 57,
+        "index": 1,
+        "timestamp": 1797287465,
+        "explorer": null
+      }
+    ]
+  }
+}

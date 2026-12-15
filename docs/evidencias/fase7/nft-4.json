@@ -1,0 +1,82 @@
+{
+  "tokenURI": "https://predios.example/metadata/4",
+  "metadata": {
+    "name": "T-020 Nativo · Compraventa",
+    "description": "Predio simulado de validación nativa en Hardhat local.",
+    "external_url": "http://127.0.0.1:3000/pasaporte/31337/0xc8b41d08a0ce8121a0f5e49c42d55c73b4dee34f/4",
+    "attributes": [
+      {
+        "trait_type": "Área (m²)",
+        "value": "147.00"
+      },
+      {
+        "trait_type": "Zona",
+        "value": "Sector ficticio Moche"
+      },
+      {
+        "trait_type": "Red",
+        "value": "Hardhat local"
+      },
+      {
+        "trait_type": "Contrato",
+        "value": "0xc8b41d08a0ce8121a0f5e49c42d55c73b4dee34f"
+      },
+      {
+        "trait_type": "Token",
+        "value": "4"
+      }
+    ],
+    "stale": false
+  },
+  "history": {
+    "id": "31337/0xc8b41d08a0ce8121a0f5e49c42d55c73b4dee34f/4",
+    "stale": false,
+    "events": [
+      {
+        "kind": "PropertyMinted",
+        "contract": "0xc8b41d08a0ce8121a0f5e49c42d55c73b4dee34f",
+        "hash": "0xe77c9192b383d2bf40da71426608f6937933d401f2d45dc1ddb4a6166cab9077",
+        "block": 22,
+        "index": 1,
+        "timestamp": 1797171036,
+        "explorer": null
+      },
+      {
+        "kind": "AgreementAccepted",
+        "contract": "0x908598c3e01d008a9d9042e7b7cf950fe3635000",
+        "hash": "0xfdbf717d954a751fd0f57325ceffdfe66af283960f4efa251ab6a3a0f3f15d4b",
+        "block": 34,
+        "index": 0,
+        "timestamp": 1797201008,
+        "explorer": null
+      },
+      {
+        "kind": "DepositReceived",
+        "contract": "0x908598c3e01d008a9d9042e7b7cf950fe3635000",
+        "hash": "0xc1654354e122c9a5373abf5c3510681fa399257e99ddbe624685ca994171eacb",
+        "block": 44,
+        "index": 0,
+        "timestamp": 1797201550,
+        "explorer": null
+      },
+      {
+        "kind": "Transfer",
+        "contract": "0xc8b41d08a0ce8121a0f5e49c42d55c73b4dee34f",
+        "hash": "0x45681f3ac310c44fd100557b2d0597693f7e2609c7e642a8a94a63bd81d6cb70",
+        "block": 47,
+        "index": 1,
+        "timestamp": 1797201713,
+        "explorer": null
+      },
+      {
+        "kind": "AgreementSettled",
+        "contract": "0x908598c3e01d008a9d9042e7b7cf950fe3635000",
+        "hash": "0x45681f3ac310c44fd100557b2d0597693f7e2609c7e642a8a94a63bd81d6cb70",
+        "block": 47,
+        "index": 2,
+        "timestamp": 1797201713,
+        "explorer": null
+      }
+    ]
+  }
+}

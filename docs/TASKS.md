@@ -1,8 +1,8 @@
 # Tareas de implementación de PredioÚnico
 
-**Versión 0.3 · 15 de diciembre de 2026 · Fase 7**
+**Versión 0.4 · 15 de diciembre de 2026 · Cierre de la Fase 7**
 
-**21 de 29 tareas completadas (72,4 %)**. Fase 6 aprobada. T-022 verificada y T-021 implementada con aceptación multidispositivo pendiente. Quedan 8 tareas abiertas. Fase 8 sin iniciar, sujeta a autorización. [Evidencias](EVIDENCES.md#fase-7-local) · [Perfiles comerciales](PERFILES.md)
+**22 de 29 tareas completadas (75,9 %)**. Fases 1 a 7 cerradas. Quedan 7 tareas abiertas. Fase 8 sin iniciar, sujeta a autorización. [Evidencias](EVIDENCES.md#cierre-de-la-fase-7) · [Perfiles comerciales](PERFILES.md)
 
 Se apoya en CONSTITUTION.md v0.2, SPECIFICATION.md v0.3 y PLAN.md v0.3, en el documento académico del Grupo 02, los ejercicios 000278309_JVL-main y BALLENITAWEB PARTE 8. Los ejemplos del profesor guían permisos, eventos, ERC-721 y separación entre proveedor RPC y firmante. Los nombres de scripts que se citan a continuación son contratos de verificación a crear en sus tareas. Los comandos son para ejecución futura.
 
@@ -300,7 +300,7 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 
 ### T-021 · Publicar ficha, QR y metadatos ERC-721
 
-**Fase 7 · Prioridad obligatoria · Estado implementada y verificada localmente, pendiente de escaneo externo**
+**Fase 7 · Prioridad obligatoria · Estado verificada en escritorio y iPhone**
 
 - **Objetivo.** Publicar ficha, QR y metadatos ERC-721.
 - **Descripción técnica.** Servir ficha anónima estable, QR de la misma URL y metadatos con lista permitida. Confirmar host HTTPS de demostración antes de fijar tokenURI de Sepolia.
@@ -309,7 +309,7 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 - **Trazabilidad.** RF-015, RNF-002, RNF-004 · CA-13.
 - **Aceptación.** Escanear QR abre la ficha correcta sin sesión. Datos personales, códigos y PDF quedan fuera de HTML, QR, URI y API pública.
 - **Pruebas.** Escaneo en móvil, accesos anónimos directos, inspección de campos y ficha inexistente.
-- **Verificación local.** npm run test:api:isolated y node frontend/test/passports.mjs. Falta un origen HTTPS accesible para escanear desde otro dispositivo.
+- **Verificación local.** npm run test:api:isolated y node frontend/test/passports.mjs. El usuario confirmó el escaneo real del QR desde iPhone por HTTPS temporal. [Cierre de T-021](EVIDENCES.md#cierre-de-la-fase-7).
 
 ### T-022 · Mostrar historial verificable y enlaces de Sepolia
 

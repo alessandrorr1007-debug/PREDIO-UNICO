@@ -1,6 +1,6 @@
 # Evidencias de PredioÚnico
 
-**15 de diciembre de 2026.** [Fase 7 local](#fase-7-local) · [Fase 6 aprobada](#cierre-de-la-fase-6). Los registros anteriores son históricos.
+**15 de diciembre de 2026.** [Fase 7 cerrada](#cierre-de-la-fase-7) · [Fase 6 aprobada](#cierre-de-la-fase-6). Los registros anteriores son históricos.
 
 **6 de diciembre de 2026 · Configuración local · T-001 a T-003**
 
@@ -384,3 +384,18 @@ Se respaldó MySQL antes de aplicar la migración 005. La base activa conservó 
 - **Regresión.** `node scripts/test-api.js` (npm run test:api:isolated) pasó 14/14 con MySQL de ensayo y Hardhat en 18545, incluidos permisos, reorganización, desfase y recuperación del RPC. `node scripts/hardhat.js test mocha` pasó 40/40 de contratos e integración. Los dos casos unitarios de API también detectados por Hardhat se cuentan una sola vez. El enlace de Etherscan se probó con una transacción de ensayo para 11155111. Sin despliegue en Sepolia.
 - **Interfaz.** Pasaron roles.mjs con capturas redirigidas al directorio temporal para preservar la Fase 6, accessibility.mjs a 360 y 1280 px y t020-wallet-mobile.mjs con proveedor simulado.
 - **Flujo completo.** `node frontend/test/isolated.mjs` terminó con código 0 en el puerto 13006. Se comprobaron la reserva tras cambiar de sesión, la transferencia y el retiro del vendedor, y la devolución por vencimiento con el NFT en poder del vendedor. Se utilizó una billetera de prueba simulada.
+
+## Cierre de la Fase 7
+
+15 de diciembre de 2026 · T-021 y T-022 verificadas · 22 de 29 tareas (75,9 %). Fase 8 sin iniciar.
+
+El usuario confirmó el escaneo real del QR en iPhone y la validación multidispositivo de los pasaportes e historiales de los NFT 4 y 5. Esta prueba completa la aceptación pendiente de T-021. Las capturas de Chrome del registro anterior corresponden a la prueba local.
+
+| Evidencia pública | Resultado en Hardhat 31337 |
+| --- | --- |
+| [NFT 4 · Metadatos e historial](evidencias/fase7/nft-4.json) | Cinco eventos desde la emisión hasta la transferencia y liquidación |
+| [NFT 5 · Metadatos e historial](evidencias/fase7/nft-5.json) | Cuatro eventos desde la emisión hasta el vencimiento |
+
+Se compararon las dos rutas de metadatos de cada token con su ficha anónima. Coincidieron nombre, descripción, enlace, área, zona, red, contrato y token. Para los nueve eventos se comprobó el recibo exitoso, el bloque canónico, el índice del evento y el contrato emisor. Los JSON conservan las direcciones locales de la aplicación. La lectura directa de tokenURI en Hardhat devolvió https://predios.example/metadata/4 y https://predios.example/metadata/5, referencias de ensayo. No se modificaron los contratos ni se fijó una dirección temporal en cadena.
+
+La prueba HTTPS sirvió una copia temporal de los campos públicos de ambos NFT. Se decodificaron ambos QR y se comprobó que external_url abría la ficha correspondiente y que los hashes del historial aparecían en ella. Las rutas de sesión, configuración, RPC, almacenamiento, salud y otros NFT probadas devolvieron 404. El túnel solo apuntaba al servidor temporal de loopback en el puerto 18421. Tras el cierre se verificó la ausencia de escucha y del proceso de reenvío, y la URL externa de metadatos devolvió HTTP 502.
