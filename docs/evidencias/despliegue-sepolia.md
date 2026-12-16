@@ -1,20 +1,20 @@
-# T-024 · Contratos verificados en Sepolia
+# T-024 Â· Contratos verificados en Sepolia
 
 ## Despliegue confirmado
 
-16 de diciembre de 2026. Red 11155111. [Manifiesto definitivo](../../deployments/sepolia.json). Se ejecutó scripts/deploy-sepolia.js con el perfil production y autorización específica para el plan `0xd647be412e7358a5ac4aa0b46ecbc30e3f87e6d24af9e855a3c39785b2797395`. Control previo en el bloque 12351598. Nonce inicial 0, final 3. No repetir el despliegue.
+16 de diciembre de 2026. Red 11155111. [Manifiesto definitivo](../../deployments/sepolia.json). Se ejecutÃ³ scripts/deploy-sepolia.js con el perfil production y autorizaciÃ³n especÃ­fica para el plan `0xd647be412e7358a5ac4aa0b46ecbc30e3f87e6d24af9e855a3c39785b2797395`. Control previo en el bloque 12351598. Nonce inicial 0, final 3. No repetir el despliegue.
 
-| Operación | Bloque | Gas | Precio efectivo (wei/gas) | Recibo |
+| OperaciÃ³n | Bloque | Gas | Precio efectivo (wei/gas) | Recibo |
 | --- | ---: | ---: | ---: | --- |
 | [PredioNFT](https://sepolia.etherscan.io/address/0x586542F67952B717B8ADC5F1A618D4A05B8BA68f#code) | 12351600 | 21067351 | 438041 | [0x91e56a618e5dc6d37d83d2ae9704f49fffabd9ce1d4ebf103a77ccc3ac895893](https://sepolia.etherscan.io/tx/0x91e56a618e5dc6d37d83d2ae9704f49fffabd9ce1d4ebf103a77ccc3ac895893) |
 | [PredioMarketplace](https://sepolia.etherscan.io/address/0xa375826758F9562debcacEd1EC2521B145Ed166a#code) | 12351603 | 17224063 | 427556 | [0x3d1440088d416e2594f7b16f9786ea288d4151d728ce33bea9e3c49b1f1f759d](https://sepolia.etherscan.io/tx/0x3d1440088d416e2594f7b16f9786ea288d4151d728ce33bea9e3c49b1f1f759d) |
 | MarketplaceBound | 12351606 | 133698 | 424776 | [0x5565f491e2c91810c67e34d0302aeaa7f87cbf38b31374fc53e12091018c0cea](https://sepolia.etherscan.io/tx/0x5565f491e2c91810c67e34d0302aeaa7f87cbf38b31374fc53e12091018c0cea) |
 
-Los tres recibos tienen estado 1 y al menos tres confirmaciones. Alchemy y PublicNode coincidieron en bloques, código, permisos y gastos. Consumo de 38 425 112 gas. Coste de 0,000016649406681067 SepoliaETH frente al máximo autorizado de 0,005125. El saldo del inicializador pasó de 0,05 a 0,049983350593318933.
+Los tres recibos tienen estado 1 y al menos tres confirmaciones. Alchemy y PublicNode coincidieron en bloques, cÃ³digo, permisos y gastos. Consumo de 38 425 112 gas. Coste de 0,000016649406681067 SepoliaETH frente al mÃ¡ximo autorizado de 0,005125. El saldo del inicializador pasÃ³ de 0,05 a 0,049983350593318933.
 
-El NFT emitió un único MarketplaceBound con PredioMarketplace. Las referencias son recíprocas. Una segunda vinculación por llamada estática revirtió con MarketplaceAlreadyBound. Se ajustaron las pruebas para cotejar los datos ABI exactos del error de Hardhat. Solo el administrador de las siete cuentas tiene DEFAULT_ADMIN_ROLE en ambos contratos. Ninguna tiene validador activo. Se comprobaron firmantes, dominios EIP-712, demora de 3600 s y duración de 86400 s.
+El NFT emitiÃ³ un Ãºnico MarketplaceBound con PredioMarketplace. Las referencias son recÃ­procas. Una segunda vinculaciÃ³n por llamada estÃ¡tica revirtiÃ³ con MarketplaceAlreadyBound. Se ajustaron las pruebas para cotejar los datos ABI exactos del error de Hardhat. Solo el administrador de las siete cuentas tiene DEFAULT_ADMIN_ROLE en ambos contratos. Ninguna tiene validador activo. Se comprobaron firmantes, dominios EIP-712, demora de 3600 s y duraciÃ³n de 86400 s.
 
-Etherscan V2 verificó las dos fuentes. getsourcecode devolvió Solidity v0.8.34+commit.80d5c536 y argumentos idénticos a los codificados en el manifiesto, incluida la URI de metadatos. Los hashes del código en cadena coinciden con la simulación. No se emitieron NFT ni se probó un token real. MySQL Sepolia cerró correctamente a las 20:16:40 UTC. T-025 y la Fase 9 siguen sin iniciar.
+Etherscan V2 verificÃ³ las dos fuentes. getsourcecode devolviÃ³ Solidity v0.8.34+commit.80d5c536 y argumentos idÃ©nticos a los codificados en el manifiesto, incluida la URI de metadatos. Los hashes del cÃ³digo en cadena coinciden con la simulaciÃ³n. No se emitieron NFT ni se probÃ³ un token real. MySQL Sepolia cerrÃ³ correctamente a las 20:16:40 UTC. T-025 y la Fase 9 siguen sin iniciar.
 
 ## Historial anterior al despliegue
 

@@ -413,7 +413,9 @@ Las imágenes muestran el enlace a los metadatos ERC-721. Su contenido se verifi
 
 ## Fase 8 en curso
 
-15 de diciembre de 2026 · Avance 23/29 (79,3 %).
+16 de diciembre de 2026. T-024 completada en Sepolia (11155111). [Manifiesto](../deployments/sepolia.json) y [recibos y fuentes verificadas](evidencias/despliegue-sepolia.md#despliegue-confirmado). Avance 24/29 (82,8 %). T-025 y Fase 9 sin iniciar.
+
+### Historial de preparación del 15 de diciembre de 2026
 
 - T-023 verificada. [Regresión local, incidencia y repetición](evidencias/regresion-local.md). Pasaron los contratos, API, integración, perfiles, accesibilidad y ambos recorridos de compraventa.
 - T-024 en preparación. [Comprobación de PublicNode y guía de configuración](evidencias/despliegue-sepolia.md). Al inicio de la fase estaban pendientes las credenciales, el despliegue, la vinculación y la verificación en Etherscan.
