@@ -39,7 +39,7 @@ Solicita ETH de prueba en un [faucet de Ethereum Sepolia](https://ethereum.org/d
 
 ## 5. HTTPS estable
 
-El origen elegido es Cloudflare Workers. Consultar la [configuración del Worker](../../worker/README.md). No usar túneles de sesión ni direcciones de vista previa en el contrato. Conservar los valores locales actuales hasta que se autorice la publicación y se compruebe el dominio definitivo.
+El origen elegido es Cloudflare Workers. Consultar la [configuración del Worker](../../worker/README.md). No usar túneles de sesión ni direcciones de vista previa en el contrato. El [perfil Sepolia](#origen-https-de-producción) utiliza el dominio de producción del Worker. El perfil local permanece separado.
 
 ## 6. Comprobar sin firmar
 
@@ -92,15 +92,63 @@ Pruebas realizadas con claves efímeras mediante `node --test test/api/sepolia-c
 
 Los mensajes acreditan control de las cuatro direcciones en ese momento. No otorgan permisos en los contratos. Sin transacciones, gas ni almacenamiento de firmas o claves en el registro.
 
-## Worker de Sepolia en preparación
+## Origen HTTPS de producción
 
-16 de diciembre de 2026. El directorio [worker](../../worker/README.md) se compila de forma independiente para prediounico-sepolia. El módulo permite únicamente lecturas públicas. El archivo public.json comienza vacío (null) porque no se han desplegado los contratos. Los ensayos se generan fuera del directorio publicable. La compilación inicial responde 404 hasta que exista una copia con datos públicos.
+El usuario comunicó el despliegue de [prediounico-sepolia](https://prediounico-sepolia.alessandrorr1007.workers.dev). Comprobación externa del 16 de diciembre de 2026 a las 10:03:17 de Lima (15:03:17 UTC). Se validó el certificado con el almacén de confianza del sistema, sin desactivar TLS. curl informó ssl_verify_result=0. Se consultaron directamente las rutas de producción sin seguir redirecciones.
 
-La actualización requiere ejecutar el exportador local con la API Sepolia sincronizada, validar la copia completa y revisar los textos antes del commit. Solo después de autorizar y activar Workers Builds se publicarán actualizaciones desde main. El Worker no se conecta a MySQL ni a la aplicación de gestión. Comprobar el dominio de producción, la ruta /metadata/ y la lectura desde otra red antes de fijar la URI en el contrato. La conexión de GitHub y el despliegue siguen pendientes.
+| Comprobación | Resultado |
+| --- | --- |
+| GET /, /metadata/1, /images/1, /qr/1, /history/1 | 404, sin cuerpo |
+| GET /pasaporte/11155111/0x1111111111111111111111111111111111111111/1 y los alias /api/v1/passports/1/qr e /history | 404, sin cuerpo |
+| GET /.env, /.env.sepolia, /public.json, /wrangler.jsonc, /backend/server.js | 404, sin cuerpo |
+| GET /api/v1/admin, /api/v1/auth, /api/v1/documents, /api/v1/health, /storage/private/ | 404, sin cuerpo |
+| HEAD y POST vacío a /metadata/1 | 404 y 405 respectivamente |
 
-## Aislamiento de MySQL pendiente
+Las 18 lecturas GET devolvieron Server cloudflare, Cache-Control no-store y X-Content-Type-Options nosniff. El estado corresponde a la copia vacía de worker/public.json. No se ha probado un NFT real con respuesta 200 en producción. Los resultados positivos con un token sintético corresponden al emulador anterior. Repetir en producción después de emitir y actualizar la [copia pública](../../worker/README.md). El Worker no da acceso a Express, MySQL ni RPC en las rutas ensayadas.
 
-1. Respaldar y comprobar el entorno local. Comprobar en MySQL 8.4 que no existen previamente el esquema y los dos usuarios elegidos. Usar un perfil privado independiente, por ejemplo .env.sepolia, con DB_HOST=127.0.0.1 y el puerto comprobado de la instancia. No cambiar el arranque de T-020.
-2. Usar DB_NAME=predio_unico_sepolia, DB_USER=predio_sep_app y DB_MIGRATION_USER=predio_sep_mig con contraseñas distintas. Separar PROPERTY_HMAC_SECRET, PRIVATE_STORAGE_DIR y los puertos de la aplicación. Configurar DB_SERVER_PUBLIC_KEY si se requiere. Reservar la cuenta de aprovisionamiento para la instalación.
-3. Revisar las variables efectivas antes de ejecutar scripts/provision-db.js con el perfil separado. El proceso puede heredar variables y cargar .env. El aprovisionador crea el esquema y usuarios, aplica las cinco migraciones y concede permisos por tabla. Comprobar checksums, idempotencia y privilegios mínimos. No copiar usuarios, sesiones, permisos, bloques ni proyecciones de Hardhat.
-4. Solo después de contar con un manifiesto validado, arrancar la API independiente con APP_CHAIN_ID=11155111 y CHAIN_MANIFEST=deployments/sepolia.json. Verificar la identidad de chain_state, que el administrador inicial sea de prueba y que ambos entornos sigan separados. No se ejecutaron cambios en MySQL.
+Configuración exclusiva de .env.sepolia, ignorado por Git:
+
+- PUBLIC_BASE_URL=https://prediounico-sepolia.alessandrorr1007.workers.dev
+- SEPOLIA_METADATA_BASE_URI=https://prediounico-sepolia.alessandrorr1007.workers.dev/metadata/
+- APP_CHAIN_ID=11155111, PORT=13007, CHAIN_MANIFEST=deployments/sepolia.json
+
+El validador local lee .env y después aplica .env.sepolia. El perfil del servidor de Sepolia debe cargar .env.sepolia antes de los valores predeterminados de .env. El manifiesto público está pendiente. No se arrancó la API de Sepolia ni se modificó la aplicación local.
+
+## MySQL independiente verificado
+
+Antes de la preparación, los servicios locales de T-020 estaban detenidos. Se conservó un respaldo privado en frío de MySQL y de los archivos de persistencia, configuración y manifiestos locales. Tras la preparación se cotejaron por SHA-256 los 452 archivos de datos locales, t020-chain.json, server.env, recovered.json y localhost.json con el respaldo. Todos coincidieron. MySQL Sepolia usa una instancia independiente de MySQL 8.4.13, otro directorio de datos, solo loopback 127.0.0.1:33317, MySQL X desactivado, esquema predio_unico_sepolia. No se importaron usuarios, documentos, NFT ni proyecciones de Hardhat.
+
+- Se verificó que la instancia inicial solo contenía esquemas de sistema y que no existían los usuarios nuevos. Se separaron las cuentas predio_sep_app y predio_sep_mig y sus credenciales de la de aprovisionamiento. Los secretos y el almacenamiento privado permanecen fuera de Git.
+- Se aplicaron 001_identity, 002_properties, 003_market, 004_chain y 005_commercial_profiles. La segunda ejecución comprobó los checksums. Las 17 tablas de aplicación quedaron vacías, además de la tabla de control de migraciones. Los 43 permisos de tabla de la aplicación coinciden con appPermissions. El único esquema de negocio visible para esa cuenta es predio_unico_sepolia.
+- Se comprobó el arranque repetido y el reinicio de la instancia de Sepolia mediante scripts/start-sepolia-mysql.ps1. La comprobación de migraciones también pasó tras el reinicio. El perfil de ejecución no incluye las contraseñas de migración ni de aprovisionamiento.
+- Para volver a iniciar solo esta instancia desde la raíz en PowerShell, ejecutar ./scripts/start-sepolia-mysql.ps1. No sustituir el arranque de Hardhat. Antes de ejecutar el backend de Sepolia se deberá comprobar el manifiesto autorizado y la identidad de cadena.
+
+T-024 sigue abierta. Pendientes la autorización y ejecución del despliegue de contratos, el enlace único, la verificación de ambos en Etherscan y la validación del manifiesto, roles y metadatos publicados.
+
+## Auditoría de gas y vinculación
+
+16 de diciembre de 2026, 20:08:48 UTC. Ejecutar `node --use-system-ca scripts/audit-sepolia.js` con artefactos de producción y perfiles privados. Alchemy y PublicNode coincidieron en el bloque 12351578 de Sepolia, hash `0xb5607f34c8d7e31d6c39bee40e62d17de0dcf51124cf48b71549e7af90cfab55`. Etherscan V2 indicó la misma altura.
+
+| Operación | eth_estimateGas | eth_simulateV1 validado | Tope propuesto |
+| --- | ---: | ---: | ---: |
+| PredioNFT | 21 235 719 | 21 067 351 | 28 000 000 |
+| PredioMarketplace | 17 361 929 | 17 224 063 | 23 000 000 |
+| bindMarketplace | 134 811 | 133 698 | 250 000 |
+| Total | 38 732 459 | 38 425 112 | 51 250 000 |
+
+Para estimar por separado se inyectó en memoria el código de los contratos precedentes y se avanzó el nonce del inicializador. Sin avanzar ese nonce, la segunda creación intenta reutilizar la primera dirección. La simulación secuencial independiente conservó el estado de los constructores, con validation=true y los tres topes propuestos.
+
+El ensayo local de unos 5,6 millones usa otra tarifa de estado. Con [EIP-8037](https://eips.ethereum.org/EIPS/eip-8037), depositar 12 682 + 10 557 bytes pasa de 200 a 1530 gas por byte. Solo ese cambio explica 30 907 870 gas adicionales. También cambian la creación de cuentas, las escrituras de almacenamiento y la ejecución. El objetivo Prague del compilador no determina la tarifa de la red. Los 16 777 216 de [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825) limitan la ejecución bajo estas reglas. El límite total por transacción es 4 294 967 295, sujeto al presupuesto del bloque (200 000 000 observado). Ambos nodos validaron la secuencia. La inclusión en un bloque futuro sigue dependiendo de su capacidad y tarifa.
+
+Solidity 0.8.34, Prague, optimizador 200. ABI y código de ejecución cotejados con los artefactos, normalizando los campos inmutables para comparar la plantilla. Hashes Keccak-256 completos de creación y ejecución simulada, respectivamente.
+
+- PredioNFT en `0x586542F67952B717B8ADC5F1A618D4A05B8BA68f` (nonce 0). `0x24693654fc4c9cd98ceb34f3d8a56b4d8978be1bb7077c691458902d93608a44` y `0x3189be08e9f28dadcee78ca4266db9f78ec88037eb66c2fd7fc7d6feb2899e20`.
+- PredioMarketplace en `0xa375826758F9562debcacEd1EC2521B145Ed166a` (nonce 1). `0xf9780390c346dd5c05d60f884248c9c213029c77ad05ad1dcdc7092d1267ef69` y `0x739fe162ec3e02addbb830a9ff435fcb81eaecf3b4f86b4aa2676583d2decafb`.
+
+Direcciones libres, condicionadas al orden y nonce del inicializador. Se codificó la URI HTTPS indicada arriba. Se leyeron administrador, demora de 3600 s, firmantes correspondientes, dominios EIP-712 de cadena 11155111 y duración de 86400 s. El NFT emitió exactamente un MarketplaceBound con la dirección prevista en la tercera operación. marketplace() y nft() confirmaron el enlace recíproco simulado.
+
+A 380 328 wei por gas, el consumo simulado equivale a 0,000014614145996736 SepoliaETH. A 0,1 gwei con todos los topes, el máximo es 0,005125 sobre 0,05 disponibles. Saldos y reservas respectivas de administrador 0,055 / 0,00025, validador 0,1025 / 0,00065, vendedor 0,05 / 0,00085 y comprador 0,17 / 0,12525 (incluye capital). Los dos firmantes sin saldo firman fuera de cadena. Las reservas posteriores son presupuestos, no mediciones.
+
+Se recuperaron los resultados satisfactorios de regression.log, api2.log y browser2.log en la caché privada. API 14/14. El segundo recorrido terminó con código 0 tras probar cuentas, PDF privado, validación, emisión local, catálogo a 360 y 1280 px, rechazo de firma, cambio de cuenta/red, reserva en sesión nueva, venta, retiros y devolución por vencimiento. Al retomar, MySQL y los servicios temporales ya estaban detenidos. Sin escuchas en 33317, 33318, 13006, 8545 y 18545.
+
+Viable en simulación. Antes de emitir se requiere autorización explícita, revalidar el plan, saldos, tarifas y nonces y comprobar el aislamiento al reiniciar MySQL. No se ejecutó el camino de emisión. Pendientes recibos reales, verificación de fuentes, manifiesto y metadatos de un token real. T-024 abierta, Fase 9 sin iniciar.

@@ -1,5 +1,5 @@
 import { parseEnv } from "node:util";
-import { readFileSync, writeFileSync, renameSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { Wallet, getAddress, ZeroAddress } from "ethers";
@@ -65,8 +65,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       renameSync(tmp,file);
       console.log("Tres pares de prueba guardados en .env. Conserva una copia privada y segura.");
     } else {
-      const missing = issues(parseEnv(original));
-      console.log("Git excluye .env. Solo se revisó la configuración local.");
+      const profile = new URL("../.env.sepolia",import.meta.url);
+      const env = parseEnv(original);
+      if (existsSync(profile)) {
+        if (git("ls-files","--",".env.sepolia") || !git("check-ignore","--",".env.sepolia").trim()) throw new Error();
+        Object.assign(env,parseEnv(readFileSync(profile,"utf8")));
+        if (env.APP_CHAIN_ID !== "11155111") throw new Error();
+      }
+      const missing = issues(env);
+      console.log("Git excluye los perfiles revisados. Solo se revisó la configuración local.");
       if (missing.length) {
         console.log("Pendiente o incorrecto",missing.join(", "));
         process.exitCode=1;
