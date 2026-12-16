@@ -2,7 +2,7 @@
 
 **Versión 0.5 · 15 de diciembre de 2026 · Fase 8**
 
-**23 de 29 tareas completadas (79,3 %)**. Fase 8 en curso. T-023 verificada, T-024 en preparación sin despliegue y T-025 pendiente. Quedan 6 tareas abiertas. Fase 9 sin iniciar, sujeta a autorización. [Evidencias](EVIDENCES.md#fase-8-en-curso) · [Perfiles comerciales](PERFILES.md)
+**24 de 29 tareas completadas (82,8 %)**. Fase 8 en curso. T-023 verificada, T-024 en preparación sin despliegue y T-025 pendiente. Quedan 6 tareas abiertas. Fase 9 sin iniciar, sujeta a autorización. [Evidencias](EVIDENCES.md#fase-8-en-curso) · [Perfiles comerciales](PERFILES.md)
 
 Se apoya en CONSTITUTION.md v0.2, SPECIFICATION.md v0.3 y PLAN.md v0.3, en el documento académico del Grupo 02, los ejercicios 000278309_JVL-main y BALLENITAWEB PARTE 8. Los ejemplos del profesor guían permisos, eventos, ERC-721 y separación entre proveedor RPC y firmante. Los nombres de scripts que se citan a continuación son contratos de verificación a crear en sus tareas. Los comandos son para ejecución futura.
 

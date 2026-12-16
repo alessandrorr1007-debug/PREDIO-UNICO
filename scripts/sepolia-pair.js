@@ -83,7 +83,7 @@ export async function pair(connection,artifacts,plan,signer,options){
   assert(events.length===1 && events[0].args.market===market.target);
   manifest.binding=record;
   await verifyPair(ethers,nft,market,settings,true,BigInt(chainId));
-  await assert.rejects(nft.bindMarketplace.staticCall(market.target),e=>e.revert?.name==="MarketplaceAlreadyBound");
+  await assert.rejects(nft.bindMarketplace.staticCall(market.target),e=>e.data===nft.interface.encodeErrorResult("MarketplaceAlreadyBound",[]));
   return {nft,market,manifest};
 }
 
@@ -110,7 +110,7 @@ export async function rehearse(connection,artifacts,plan,accounts){
     if(role!=="admin"){
       for(const action of [()=>nft.connect(actor).setValidator.staticCall(accounts.validator,true),
         ()=>market.connect(actor).setDuration.staticCall(3600)]){
-        await assert.rejects(action,e=>e.revert?.name==="AccessControlUnauthorizedAccount");
+        await assert.rejects(action,e=>e.data===nft.interface.encodeErrorResult("AccessControlUnauthorizedAccount",[address,"0x"+"00".repeat(32)]));
       }
     }
   }

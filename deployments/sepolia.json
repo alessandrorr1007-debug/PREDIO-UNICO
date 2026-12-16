@@ -1,0 +1,71 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "genesisHash": "0x25a5cc106eea7138acab33231d7160d69cb777ee0c2c553fcddf5138993e6dd9",
+  "nonce": 0,
+  "compiler": {
+    "profile": "production",
+    "version": "0.8.34",
+    "evmVersion": "prague",
+    "optimizerRuns": 200
+  },
+  "settings": {
+    "initializer": "0x854B0e16E77b706e491A27b32dd028D0481dBCc9",
+    "admin": "0xdCA8aB86EE317B247549C9792d03Fc0fC62d6Afc",
+    "attestationSigner": "0xD749F54E4e315b9BC256563642213B54c6124572",
+    "acceptanceSigner": "0xe8Cf044beE6c6A4b86dD8A4B2ec9BdDcc0E99F1d",
+    "adminDelay": 3600,
+    "metadataBaseURI": "https://prediounico-sepolia.alessandrorr1007.workers.dev/metadata/"
+  },
+  "contracts": {
+    "PredioNFT": {
+      "address": "0x586542F67952B717B8ADC5F1A618D4A05B8BA68f",
+      "abi": "abi/PredioNFT.json",
+      "buildInfoId": "solc-0_8_34-72c1ca937040338aab5a1675bc2622d241a3d9d9",
+      "creationBytecodeHash": "0x24693654fc4c9cd98ceb34f3d8a56b4d8978be1bb7077c691458902d93608a44",
+      "args": [
+        "0xdCA8aB86EE317B247549C9792d03Fc0fC62d6Afc",
+        3600,
+        "0xD749F54E4e315b9BC256563642213B54c6124572",
+        "https://prediounico-sepolia.alessandrorr1007.workers.dev/metadata/"
+      ],
+      "hash": "0x91e56a618e5dc6d37d83d2ae9704f49fffabd9ce1d4ebf103a77ccc3ac895893",
+      "blockNumber": 12351600,
+      "blockHash": "0x5311a77edf9733da9cc882711947f3a5bf78d58703ae5c98b0d5f1cba8bc12b0",
+      "gasUsed": "21067351",
+      "estimatedGas": "21235719",
+      "runtimeHash": "0x3189be08e9f28dadcee78ca4266db9f78ec88037eb66c2fd7fc7d6feb2899e20"
+    },
+    "PredioMarketplace": {
+      "address": "0xa375826758F9562debcacEd1EC2521B145Ed166a",
+      "abi": "abi/PredioMarketplace.json",
+      "buildInfoId": "solc-0_8_34-d0276507a7760d62b8201d5f0167909da54884b3",
+      "creationBytecodeHash": "0xf9780390c346dd5c05d60f884248c9c213029c77ad05ad1dcdc7092d1267ef69",
+      "args": [
+        "0x586542F67952B717B8ADC5F1A618D4A05B8BA68f",
+        "0xdCA8aB86EE317B247549C9792d03Fc0fC62d6Afc",
+        3600,
+        "0xe8Cf044beE6c6A4b86dD8A4B2ec9BdDcc0E99F1d"
+      ],
+      "hash": "0x3d1440088d416e2594f7b16f9786ea288d4151d728ce33bea9e3c49b1f1f759d",
+      "blockNumber": 12351603,
+      "blockHash": "0x1bcdfffd8596c6a2c1ef368d28dd622530a534dc16817ed8da76e5a0296ff8e4",
+      "gasUsed": "17224063",
+      "estimatedGas": "17361929",
+      "runtimeHash": "0x739fe162ec3e02addbb830a9ff435fcb81eaecf3b4f86b4aa2676583d2decafb"
+    }
+  },
+  "gasCaps": [
+    "28000000",
+    "23000000",
+    "250000"
+  ],
+  "maxFeePerGas": "100000000",
+  "binding": {
+    "hash": "0x5565f491e2c91810c67e34d0302aeaa7f87cbf38b31374fc53e12091018c0cea",
+    "blockNumber": 12351606,
+    "blockHash": "0x7ebb1640fece6ba61011f6f7b308898f4af8caa06a5163b9ee0d9c33c68f48cf",
+    "gasUsed": "133698",
+    "estimatedGas": "134811"
+  }
+}
