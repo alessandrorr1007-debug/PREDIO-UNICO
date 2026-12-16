@@ -416,5 +416,17 @@ Las imágenes muestran el enlace a los metadatos ERC-721. Su contenido se verifi
 15 de diciembre de 2026 · Avance 23/29 (79,3 %).
 
 - T-023 verificada. [Regresión local, incidencia y repetición](evidencias/regresion-local.md). Pasaron los contratos, API, integración, perfiles, accesibilidad y ambos recorridos de compraventa.
-- T-024 en preparación. [Comprobación de PublicNode y guía de configuración](evidencias/despliegue-sepolia.md). El usuario indicó que aún no dispone de la configuración. No hay claves de prueba generadas por el asistente en .env, despliegue, vinculación ni verificación en Etherscan.
+- T-024 en preparación. [Comprobación de PublicNode y guía de configuración](evidencias/despliegue-sepolia.md). Al inicio de la fase estaban pendientes las credenciales, el despliegue, la vinculación y la verificación en Etherscan.
 - T-025 depende de T-024. No se han enviado transacciones en Sepolia. Fase 9 sin iniciar.
+
+### T-024 · Financiación y preparación del control
+
+15 de diciembre de 2026. [Lecturas de los dos proveedores y procedimiento de comprobación](evidencias/despliegue-sepolia.md#financiación-verificada--15-de-diciembre-de-2026). Alchemy y PublicNode coincidieron en 0,4275 SepoliaETH en el bloque 12346813. Todas las cuentas cubren el escenario previsto. El [control manual en MetaMask](evidencias/despliegue-sepolia.md#control-manual-verificado) se completó en orden, 4/4. Quedan pendientes el origen permanente, el esquema aislado y el despliegue verificado. Sin transferencias ni despliegues. Avance sin cambio, 23/29.
+
+### T-024 · Preparación de Cloudflare Workers
+
+16 de diciembre de 2026. [Configuración y actualización de prediounico-sepolia](../worker/README.md). Se ejecutaron npm ci y npm run check desde worker. Pasaron 5/5 pruebas de exportación, reorganización, validación, rutas, contenido y QR. Pasaron además 3/3 pruebas de configuración y control de cuentas. npm audit informó cero vulnerabilidades.
+
+Wrangler 4.173.1 validó deploy y versions upload con --dry-run. Solo se enlazó ASSETS y el paquete inicial contiene 404.html sin tokens. Con node verify-local.js el emulador sirvió cinco rutas públicas de ensayo con 200 y rechazó con 404 un token inexistente, /.env, /api/v1/admin y /public.json. Se cerró el emulador. Los datos sintéticos quedaron fuera del paquete. La revisión con Gitleaks no detectó secretos.
+
+Quedan pendientes conectar Workers Builds y autorizar la primera publicación. No se creó un origen HTTPS ni una versión remota. No se desplegaron contratos. T-024 continúa abierta.
