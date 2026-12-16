@@ -354,9 +354,30 @@ test("expiración canónica sin aceptación, reinicio y suspensión de sesiones"
   await provider.send("evm_setNextBlockTimestamp", [Number(data.expiresAt)]);
   await send(market.expire(1));
   await sync();
-  const listing = (await api("POST", "/listings", { tokenId: "1", priceWei: price }, seller, 201)).data;
-  const request = (await api("POST", `/listings/${listing.id}/requests`, { revision: 1 }, buyer, 201)).data;
-  const permit = (await api("POST", `/requests/${request.id}/acceptance-permit`, {}, seller)).data;
+  async function offer() {
+    const listing = (await api("POST", "/listings", { tokenId: "1", priceWei: price }, seller, 201)).data;
+    const request = (await api("POST", "/listings/"+listing.id+"/requests", { revision: 1 }, buyer, 201)).data;
+    return { listing, request };
+  }
+  let {listing, request} = await offer();
+  const headers = { Cookie: seller.cookie, Origin: origin, "X-Predio-Request":"1", "Content-Type":"application/json" };
+  const path = "/requests/"+request.id+"/acceptance-permit";
+  const [sign, close] = await Promise.all([
+    fetch(base+"/api/v1"+path,{method:"POST",headers,body:"{}"}),
+    fetch(base+"/api/v1/listings/"+listing.id,{method:"DELETE",headers})
+  ]);
+  let permit;
+  if (sign.status === 200) {
+    assert.equal(close.status,409);
+    permit = await sign.json();
+    assert.deepEqual((await api("POST",path,{},seller)).data,permit);
+  } else {
+    assert.equal(close.status,204);
+    assert.equal(sign.status,409);
+    await api("POST",path,{},seller,409);
+    ({request} = await offer());
+    permit = (await api("POST","/requests/"+request.id+"/acceptance-permit",{},seller)).data;
+  }
   const restarted = await createChain(pool, config);
   try { assert(await restarted.sync()); } finally { restarted.close(); }
   await api("POST", `/requests/${request.id}/withdraw`, {}, buyer, 409);

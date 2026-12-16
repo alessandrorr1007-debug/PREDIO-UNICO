@@ -1,8 +1,8 @@
 # Tareas de implementación de PredioÚnico
 
-**Versión 0.4 · 15 de diciembre de 2026 · Cierre de la Fase 7**
+**Versión 0.5 · 15 de diciembre de 2026 · Fase 8**
 
-**22 de 29 tareas completadas (75,9 %)**. Fases 1 a 7 cerradas. Quedan 7 tareas abiertas. Fase 8 sin iniciar, sujeta a autorización. [Evidencias](EVIDENCES.md#cierre-de-la-fase-7) · [Perfiles comerciales](PERFILES.md)
+**23 de 29 tareas completadas (79,3 %)**. Fase 8 en curso. T-023 verificada, T-024 en preparación sin despliegue y T-025 pendiente. Quedan 6 tareas abiertas. Fase 9 sin iniciar, sujeta a autorización. [Evidencias](EVIDENCES.md#fase-8-en-curso) · [Perfiles comerciales](PERFILES.md)
 
 Se apoya en CONSTITUTION.md v0.2, SPECIFICATION.md v0.3 y PLAN.md v0.3, en el documento académico del Grupo 02, los ejercicios 000278309_JVL-main y BALLENITAWEB PARTE 8. Los ejemplos del profesor guían permisos, eventos, ERC-721 y separación entre proveedor RPC y firmante. Los nombres de scripts que se citan a continuación son contratos de verificación a crear en sus tareas. Los comandos son para ejecución futura.
 
@@ -328,7 +328,7 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 
 ### T-023 · Ejecutar regresión integral y pruebas de seguridad
 
-**Fase 8 · Prioridad obligatoria · Estado pendiente**
+**Fase 8 · Prioridad obligatoria · Estado verificada localmente**
 
 - **Objetivo.** Ejecutar regresión integral y pruebas de seguridad.
 - **Descripción técnica.** Ejecutar flujos locales completos y negativos, incluyendo reserva, permisos, reentradas, reembolsos, fallos RPC, reorganización y controles visuales. Documentar defectos y evidencias sin datos sensibles.
@@ -337,11 +337,11 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 - **Trazabilidad.** RF-001 a RF-018, RNF-001 a RNF-005 · CA-01 a CA-17, CA-20 a CA-23.
 - **Aceptación.** Todos los criterios obligatorios del recorrido local quedan verificados o con fallo que impide desplegar.
 - **Pruebas.** Oferta retirada frente a firma concurrente, aceptación observada tarde, reemplazo de bloque, créditos conservados, seguridad de roles y pruebas responsive.
-- **Verificación futura.** `npm run test:contracts` · `npm run test:api` · `npm run test:integration`.
+- **Verificación.** [Regresión integral y corrección de aislamiento](evidencias/regresion-local.md).
 
 ### T-024 · Preparar y verificar contratos en Sepolia
 
-**Fase 8 · Prioridad obligatoria · Estado pendiente**
+**Fase 8 · Prioridad obligatoria · Estado en preparación, despliegue detenido**
 
 - **Objetivo.** Preparar y verificar contratos en Sepolia.
 - **Descripción técnica.** Con credenciales y ETH de prueba disponibles, comprobar Alchemy y respaldo, desplegar con perfil aprobado, enlazar una vez, exportar ABI/manifiesto y verificar ambos contratos en Etherscan.
@@ -350,7 +350,7 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 - **Trazabilidad.** RF-007, RF-013, RF-015, RF-016, RF-018, RNF-002, RNF-005 · CA-05, CA-13, CA-14, CA-16.
 - **Aceptación.** Sepolia, contratos, roles, metadata, código verificado y despliegue coinciden con el manifiesto público.
 - **Pruebas.** Verificar red 11155111, recibos, referencias cruzadas, perfil y lectura del respaldo.
-- **Verificación futura.** `npx hardhat run scripts/deploy.js --network sepolia` · `npx hardhat verify --network sepolia <dirección> <argumentos>`.
+- **Preparación.** [Configuración y validación de solo lectura](evidencias/despliegue-sepolia.md). El script actual solo admite localhost. No desplegar hasta validar la configuración.
 
 ### T-025 · Demostrar compraventa y devolución en Sepolia
 

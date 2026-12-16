@@ -9,7 +9,10 @@ const dir=mkdtempSync(".cache/ui-");
 const mobile=process.env.PREDIO_MOBILE==="1"; 
 const origin=mobile?"http://127.0.0.1:13008":"http://127.0.0.1:13006";
 const rpc=mobile?"http://127.0.0.1:18548":"http://127.0.0.1:18546";
-const env={...process.env,PREDIO_TEST_DIR:dir,PREDIO_TEST_ORIGIN:origin,TEST_LOCAL_RPC:rpc,LOCAL_RPC_URL:rpc};
+// Hardhat loads .env before spawning children. Inherited values take precedence over --env-file.
+const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>
+  !/^(DB_|SEPOLIA_|ETHERSCAN_|APPROVAL_|ACCEPTANCE_|PROPERTY_|CHAIN_|PRIVATE_STORAGE_DIR$|PUBLIC_BASE_URL$|PORT$|BOOTSTRAP_)/i.test(key)));
+Object.assign(env,{APP_CHAIN_ID:"31337",PREDIO_TEST_DIR:dir,PREDIO_TEST_ORIGIN:origin,TEST_LOCAL_RPC:rpc,LOCAL_RPC_URL:rpc});
 const start=(...args)=>spawn(process.execPath,args,{env,stdio:"inherit"});
 async function run(...args){
  const [code]=await once(start(...args),"exit");

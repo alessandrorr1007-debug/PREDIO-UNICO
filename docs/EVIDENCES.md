@@ -1,6 +1,6 @@
 # Evidencias de PredioÚnico
 
-**15 de diciembre de 2026.** [Fase 7 cerrada](#cierre-de-la-fase-7) · [Fase 6 aprobada](#cierre-de-la-fase-6). Los registros anteriores son históricos.
+**15 de diciembre de 2026.** [Fase 8 en curso](#fase-8-en-curso) · [Fase 7 cerrada](#cierre-de-la-fase-7) · [Fase 6 aprobada](#cierre-de-la-fase-6). Los registros anteriores son históricos.
 
 **6 de diciembre de 2026 · Configuración local · T-001 a T-003**
 
@@ -410,3 +410,11 @@ El 15 de diciembre de 2026 se incorporaron las seis capturas originales aportada
 | NFT 5 · Laredo | [Ficha](evidencias/fase7/movil-5-ficha.png) · [Historial](evidencias/fase7/movil-5-historial.png) · [Vencimiento](evidencias/fase7/movil-5-vencimiento.png) | Acuerdo vencido en el bloque 57, evento 1. |
 
 Las imágenes muestran el enlace a los metadatos ERC-721. Su contenido se verificó por separado mediante la API. El QR pertenece a la demostración temporal ya cerrada.
+
+## Fase 8 en curso
+
+15 de diciembre de 2026 · Avance 23/29 (79,3 %).
+
+- T-023 verificada. [Regresión local, incidencia y repetición](evidencias/regresion-local.md). Pasaron los contratos, API, integración, perfiles, accesibilidad y ambos recorridos de compraventa.
+- T-024 en preparación. [Comprobación de PublicNode y guía de configuración](evidencias/despliegue-sepolia.md). El usuario indicó que aún no dispone de la configuración. No hay claves de prueba generadas por el asistente en .env, despliegue, vinculación ni verificación en Etherscan.
+- T-025 depende de T-024. No se han enviado transacciones en Sepolia. Fase 9 sin iniciar.
