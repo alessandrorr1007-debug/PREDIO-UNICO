@@ -25,19 +25,20 @@ const short = (value) => value?value.slice(0,8)+"…"+value.slice(-4):"Sin conec
 const grid = (items, label) => items.length ? `<div class="grid">${items.join("")}</div>` : empty(label);
 
 const passport = id => `<a class="button secondary" href="/pasaporte/${s(id)}" target="_blank" rel="noopener noreferrer">Ver pasaporte</a>`;
+const landCover = tokenId => `<div class="land-cover" data-photo="${Number(BigInt(tokenId)%3n)}"><span>Imagen ilustrativa</span></div>`;
 export function land(item) {
- return `<article class="card land"><div class="land-cover"><span>Imagen ilustrativa</span></div><div class="land-body">
+ return `<article class="card land">${landCover(item.tokenId)}<div class="land-body">
  <div class="section-head">${tag(item.state)}<span class="subtle">${h(item.area)} m²</span></div><h3>${h(item.title)}</h3><p>${h(item.zone)}</p>
  <div class="row"><strong class="metric">${money(item.priceWei)}</strong>${link("Ver terreno","terreno",item.id)}${passport(item.tokenId)}</div></div></article>`;
 }
 
-function home(listings,user) {
- return `<section class="hero"><div class="hero-content"><p class="eyebrow">Registro digital de terrenos</p><h1>Terrenos con historia verificable.</h1>
- <p>Explora terrenos, consulta su validación y simula una compraventa con una billetera de prueba.</p>
- <div class="row">${link("Explorar terrenos","explorar","","")}${user?link("Registrar terreno","registro-predio"):link("Crear cuenta","registro")}</div>
- </div><div class="hero-image" role="img" aria-label="Valle agrícola ilustrativo"><span>Imagen ilustrativa</span></div></section>
- <div class="trust"><span><b aria-hidden="true">✓</b> Validación institucional simulada</span><span><b aria-hidden="true">✓</b> Documentos con acceso privado</span><span><b aria-hidden="true">✓</b> Operaciones trazables en red de prueba</span></div>
- <section><div class="section-head"><div><h2>Terrenos publicados</h2><p class="subtle">Ofertas registradas en la plataforma.</p></div>${link("Ver catálogo","explorar")}</div>
+function home(listings) {
+ return `<section class="hero"><div class="hero-content"><p class="eyebrow">Terrenos · Perú</p><h1>Terrenos con <em>historia verificable.</em></h1>
+ <p>Consulta el expediente público de cada predio y sigue su historial en la red de prueba.</p>
+ <div class="row">${link("Explorar terrenos","explorar","","")}${link("Crear cuenta","registro")}</div>
+ </div><div class="hero-image" role="img" aria-label="Casa de campo en un valle andino, imagen ilustrativa"><span>Imagen ilustrativa</span></div></section>
+ <div class="trust"><span><b aria-hidden="true">✓</b> Revisión de expedientes</span><span><b aria-hidden="true">✓</b> Documentos con acceso privado</span><span><b aria-hidden="true">✓</b> Historial verificable</span></div>
+ <section><div class="section-head"><div><h2>Terrenos publicados</h2><p class="subtle">Consulta el área, el precio y el pasaporte de cada terreno.</p></div>${link("Ver catálogo","explorar")}</div>
  ${grid(listings.slice(0,3).map(land),"Todavía no hay terrenos publicados")}</section>`;
 }
 
@@ -51,8 +52,8 @@ function authentication(register) {
 
 export function walletMarkup(user, expected, oldProof) {
  const w = walletState();
- if (!w.installed) return '<p class="feedback pending">MetaMask no está disponible. Usa un navegador con la extensión o el navegador de MetaMask móvil.</p>';
- return `<div class="stack"><div><p>Billetera vinculada: <code>${h(user.wallet||"Aún no vinculada")}</code></p>
+ if (!w.installed) return `<span class="wallet-label">MetaMask</span><p>Billetera vinculada: <code>${h(user.wallet||"Aún no vinculada")}</code></p><p class="feedback pending">MetaMask no está disponible. Abre esta página en el navegador de MetaMask o usa la extensión.</p>`;
+ return `<div class="stack"><div><span class="wallet-label">MetaMask</span><p data-balance aria-live="polite"></p><p>Billetera vinculada: <code>${h(user.wallet||"Aún no vinculada")}</code></p>
  <p>Cuenta de MetaMask: <code>${h(w.selected||"Desconectada")}</code></p><p>Red del proyecto: ${h(expected?networkName(expected):"por verificar")}.${w.connected?" Activa: "+h(networkName(w.chainId)):""}</p></div>
  <div class="row">${w.connected?btn("Desconectar de la aplicación","disconnect"):btn("Conectar MetaMask","connect",{},"")}
  ${w.connected&&expected&&w.chainId!==expected?btn("Cambiar a la red de prueba","switch"):""}
@@ -133,13 +134,14 @@ function admins(accounts,validators,reviews,audit,sync) {
  const choices=validators.filter((item)=>item.active&&item.onChain?.active).map((item)=>`<option value="${h(item.id)}">${h(accounts.find((a)=>a.id===item.id)?.email||short(item.wallet))}</option>`).join("");
  return head("Administración","Gestiona cuentas, asignaciones y disponibilidad de la cadena.")+
  `<section class="panel"><h2>Sincronización</h2>${stale(sync.stale)}<p>Último bloque: ${h(sync.height??"Pendiente")}</p>${form("duration",field("hours","Plazo de nuevos acuerdos en horas",'type="number" min="1" max="168" value="24" required'),"Firmar cambio de plazo","",true)}</section>
- <section class="panel"><h2>Cuentas</h2>${accounts.map((item)=>`<div class="record"><p><strong>${h(item.email)}</strong><br>${h(labels[item.role])} · ${item.active?"Activa":"Suspendida"} · ${h(short(item.wallet))}</p>
+ <section class="panel"><h2>Nuevo validador</h2>
+ ${form("validator-create",field("email","Correo del validador",'type="email" required maxlength="254" autocomplete="off"')+field("password","Contraseña del validador",'type="password" required minlength="12" maxlength="128" autocomplete="new-password"'),"Crear validador")}
+ </section><section class="panel directory"><div class="section-head"><h2>Cuentas</h2><label>Filtrar cuentas<input type="search" id="account-filter" placeholder="Correo o rol"></label></div>${accounts.map((item)=>`<div class="record"><p><strong>${h(item.email)}</strong><br>${h(labels[item.role])} · ${item.active?"Activa":"Suspendida"} · ${h(short(item.wallet))}</p>
  <div class="row">${item.role!=="admin"?btn(item.active?"Suspender":"Reactivar","user-status",{id:item.id,active:!item.active}):""}
- ${item.role!=="admin"&&item.wallet?btn(item.role==="validator"?"Quitar acceso":"Habilitar acceso","role",{id:item.id,enabled:item.role!=="validator"})+
- btn(validators.find((v)=>v.id===item.id)?.onChain?.active?"Revocar en cadena":"Autorizar en cadena","validator-chain",{wallet:item.wallet,enabled:!validators.find((v)=>v.id===item.id)?.onChain?.active}):""}</div></div>`).join("")}</section>
+ ${item.role==="validator"&&item.wallet&&(item.active||validators.find(v=>v.id===item.id)?.onChain?.active)?btn(validators.find((v)=>v.id===item.id)?.onChain?.active?"Revocar en cadena":"Autorizar en cadena","validator-chain",{wallet:item.wallet,enabled:!validators.find((v)=>v.id===item.id)?.onChain?.active}):""}</div></div>`).join("")}</section>
  <section class="panel"><h2>Asignación de expedientes</h2>${reviews.length?reviews.map((item)=>`<div class="record"><p>${h(item.zone)} · v${h(item.current_version)}<br>${tag(item.state)}</p>
  ${choices?form("assign",hidden("version",item.current_version)+`<label>Validador<select name="validatorId">${choices}</select></label>`,"Asignar",item.id,true):"<p>Primero habilita un validador confirmado.</p>"}</div>`).join(""):"<p>Sin expedientes para asignar.</p>"}</section>
- <section class="panel"><h2>Auditoría</h2>${audit.slice(0,12).map((item)=>`<div class="record"><code>${h(item.action)}</code><span>${h(item.created_at)}</span></div>`).join("")||"<p>Sin acciones registradas.</p>"}</section>`;
+ <section class="panel"><h2>Auditoría</h2><table><thead><tr><th>Acción</th><th>Fecha</th></tr></thead><tbody>${audit.slice(0,12).map(item=>`<tr><td>${h(item.action)}</td><td>${h(new Date(item.created_at).toLocaleString("es-PE",{timeZone:"America/Lima"}))}</td></tr>`).join("")||'<tr><td colspan="2">Sin acciones registradas</td></tr>'}</tbody></table></section>`;
 }
 
 const privateRoutes=new Set(["adquiridos","publicaciones","ventas","creditos","solicitudes","acuerdos","panel","billetera","mis-predios","registro-predio","expediente","mis-compras","acuerdo","validador","revision","admin"]);
@@ -151,13 +153,13 @@ export async function content({name,id},ctx) {
  if(user&&!permitted(user.role,name)) return head("Acceso restringido","Tu cuenta no tiene permisos para esta sección.")+link("Mi cuenta","panel");
  if (name==="inicio") {
    const result=await api("/listings").catch(()=>null);
-   return home(result?.listings||[],user)+(result?stale(result.stale):'<p class="feedback error">El catálogo no está disponible temporalmente.</p>');
+   return home(result?.listings||[])+(result?stale(result.stale):'<p class="feedback error">El catálogo no está disponible temporalmente.</p>');
  }
  if (name==="explorar") {
    const data=await api("/listings");
    ctx.listings=data.listings;
    const zones=[...new Set(data.listings.map((item)=>item.zone))].sort();
-   return head("Explora terrenos","Consulta los terrenos disponibles para una compraventa académica.")+stale(data.stale)+
+   return head("Explora terrenos","Compara zonas, superficies y precios en ETH de prueba.")+stale(data.stale)+
    `<form id="filters" class="filters"><label>Buscar terreno<input name="search" type="search" placeholder="Nombre o ubicación"></label>
    <label>Zona<select name="zone"><option value="">Todas</option>${zones.map((zone)=>`<option>${h(zone)}</option>`).join("")}</select></label>
    <label>Estado<select name="state"><option value="">Todos</option><option value="available">Disponible</option><option value="reserved">Reservado</option></select></label></form>
@@ -165,20 +167,18 @@ export async function content({name,id},ctx) {
  }
  if (name==="terreno"&&ids.test(id)) {
    const item=await api("/listings/"+s(id));
-   return head(item.title,item.zone)+stale(item.stale)+`<div class="grid two"><article class="card land"><div class="land-cover"><span>Imagen ilustrativa</span></div>
+   return head(item.title,item.zone)+stale(item.stale)+`<div class="grid two"><article class="card land">${landCover(item.tokenId)}
    <div class="land-body"><h2>Sobre el terreno</h2><p class="details">${h(item.summary)}</p><p>${h(item.area)} m² · NFT ${h(item.tokenId)}</p>${passport(item.tokenId)}</div></article>
    <section class="panel">${tag(item.state)}<h2>${money(item.priceWei)}</h2><p>Importe en ETH de prueba.</p>
    ${item.state==="available"&&!item.stale?(user?user.wallet?btn("Solicitar compra","request-buy",{id,revision:item.revision},""):link("Vincular billetera","billetera"):link("Ingresa para solicitar","ingresar","","")):""}
    <p class="row">${link("Volver al catálogo","explorar")}</p></section></div>`;
  }
- if (name==="proyecto") return head("Sobre PredioÚnico","Proyecto del curso Blockchain Aplicado a Sistemas Empresariales.")+
- '<section class="panel form-panel"><h2>Registro y transferencia simulada</h2><p>Los propietarios registran expedientes y un validador revisa la documentación. Una billetera autorizada puede emitir un NFT y su titular puede publicarlo o aceptar una solicitud.</p><p>Este prototipo utiliza datos ficticios y ETH de prueba. Un NFT no acredita ni transfiere legalmente la propiedad inmobiliaria.</p></section>';
  if (name==="ingresar"||name==="registro") return authentication(name==="registro");
  if(name==="panel")return dashboard(user,{tag,link,empty,stale});
  if(name==="adquiridos"){
    const data=await api("/properties/mine");
    return head("Propiedades adquiridas","Titularidad digital de tu billetera en la red de prueba.")+stale(data.stale)+
-   grid(data.tokens.map(item=>`<article class="card land"><div class="land-cover"><span>Imagen ilustrativa</span></div><div class="land-body"><span class="tag">NFT ${h(item.tokenId)}</span><h3>${h(item.title)}</h3><p>${h(item.zone)} · ${h(item.area)} m²</p><p>${h(item.summary)}</p>${passport(item.tokenId)}</div></article>`),"Aún no tienes propiedades adquiridas");
+   grid(data.tokens.map(item=>`<article class="card land">${landCover(item.tokenId)}<div class="land-body"><span class="tag">NFT ${h(item.tokenId)}</span><h3>${h(item.title)}</h3><p>${h(item.zone)} · ${h(item.area)} m²</p><p>${h(item.summary)}</p>${passport(item.tokenId)}</div></article>`),"Aún no tienes propiedades adquiridas");
  }
  if(name==="publicaciones")return properties(null,await api("/listings/mine"),true);
  if (name==="billetera") return head("Mi billetera","Conecta MetaMask para verificar tu dirección y autorizar operaciones de prueba.")+`<section class="panel form-panel details" id="wallet-state">${walletMarkup(user,chain?.chainId,oldProof)}</section>`;
@@ -193,8 +193,9 @@ export async function content({name,id},ctx) {
    ${passport(item.tokenId)}<p>Vendedor: <code>${h(item.seller)}</code><br>Comprador: <code>${h(item.buyer)}</code></p><p>Tu crédito: ${money(item.creditWei)}</p>
    <div class="row">${item.actions.map((action)=>btn(operations[action],action==="withdraw"?"withdraw":"agreement-action",{id,operation:action},"")).join("")}</div></section>`;
  }
+ if (name==="validador"&&!user.wallet)return head("Validación institucional","Vincula tu billetera para acceder a los expedientes.")+link("Gestionar billetera","billetera");
  if (name==="validador") return head("Validación institucional","Consulta y decide sobre expedientes asignados a tu cuenta.")+
- grid((await api("/review/queue")).map((item)=>`<article class="card">${tag(item.state)}<h3>${h(item.title)}</h3><p>${h(item.zone)} · v${h(item.current_version)}</p>${link("Abrir revisión","revision",item.id)}</article>`),"Sin expedientes asignados");
+ grid((await api("/review/queue").catch(e=>{if(e.status===403)return [];throw e;})).map((item)=>`<article class="card">${tag(item.state)}<h3>${h(item.title)}</h3><p>${h(item.zone)} · v${h(item.current_version)}</p>${link("Abrir revisión","revision",item.id)}</article>`),"No hay expedientes accesibles. Comprueba tu autorización en cadena.");
  if (name==="admin") return admins(...await Promise.all(["/users","/validators","/reviews","/audit","/sync"].map((path)=>api("/admin"+path))));
  return head("Página no disponible","Revisa el enlace o vuelve al inicio.")+link("Ir al inicio","inicio");
 }

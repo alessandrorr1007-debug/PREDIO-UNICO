@@ -7,7 +7,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_EXE || "C:/Program Files/Google/Chrome/Application/chrome.exe",
   headless: true,
 });
-const root = "http://127.0.0.1:3000";
+const root = process.env.PREDIO_TEST_ORIGIN || "http://127.0.0.1:3000";
 async function tabTo(page, label) {
   for (let steps = 0; steps < 24; steps++) {
     await page.keyboard.press("Tab");
@@ -30,7 +30,7 @@ function contrast(hex1, hex2) {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 try {
-  for (const width of [1280, 360]) {
+  for (const width of [1440, 820, 360]) {
     const page = await browser.newPage({ viewport: { width, height: 840 } });
     await page.goto(root + "/#ingresar");
     await page.getByRole("heading", { name: "Ingresa a PredioÚnico" }).waitFor();

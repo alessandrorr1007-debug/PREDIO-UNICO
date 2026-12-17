@@ -1,6 +1,6 @@
 import {linksFor,labels,icon} from "./workspace.js";
 import { api, route, segment as s } from "./api.js";
-import { assertWallet, config, connect, disconnect, eth, networkName, friendlyError, switchNetwork, walletProof, wei } from "./web3.js";
+import { paintBalance, assertWallet, config, connect, disconnect, eth, networkName, friendlyError, switchNetwork, walletProof, wei } from "./web3.js";
 import { refreshHistory, transact } from "./transactions.js";
 import { btn, content, date, empty, land, link, operations, walletMarkup } from "./views.js";
 
@@ -8,12 +8,17 @@ const main=document.querySelector("main");
 const nav=document.querySelector("#nav");
 const access=document.querySelector("#access");
 const mast=document.querySelector(".mast-inner");
+const publicLinks=[["inicio","Inicio"],["explorar","Explorar"]];
 const context={user:null,chain:null,oldProof:null,listings:[],refreshHistory};
 let page, renderId=0, notice, busy=false;
 
 function currentRoute() {
  try {
    const [name,id]=location.hash.slice(1).split("/");
+   if(name==="proyecto"){
+     history.replaceState(null,"","#inicio");
+     return {name:"inicio",id:""};
+   }
    return {name:name||"inicio",id:id?decodeURIComponent(id):""};
  } catch { return {name:"missing",id:""}; }
 }
@@ -22,7 +27,7 @@ function navigation() {
  const {user}=context;
  document.body.classList.toggle("signed", Boolean(user));
  document.querySelector(".brand").href=user?"#panel":"#inicio";
- const links=user?linksFor(user.role):[["inicio","Inicio"],["explorar","Explorar"],["proyecto","El proyecto"]];
+ const links=user?linksFor(user.role):publicLinks;
  const active=({acuerdo:user?.role==="seller"?"ventas":"acuerdos",terreno:"explorar",expediente:"mis-predios",revision:"validador"})[page?.name]||page?.name;
  nav.innerHTML=links.map(([name,label])=>`<a href="${route(name)}"${active===name?' aria-current="page"':""}>${user?icon(name):""}${label}</a>`).join("");
  access.innerHTML=user?`<div class="identity"><strong>${labels[user.role]}</strong><small></small></div><button class="button ghost" data-action="logout">${icon("logout")}Salir</button>`:
@@ -48,7 +53,7 @@ async function render({focus=false}={}) {
    if(ticket!==renderId)return;
    if(context.user?.id!==user?.id){context.oldProof=null;context.listings=[];}
    context.user=user;
-   if(user&&["inicio","proyecto","registro","ingresar"].includes(page.name)){
+   if(user&&["inicio","registro","ingresar"].includes(page.name)){
      history.replaceState(null,"","#panel");
      page=currentRoute();
    }
@@ -58,6 +63,7 @@ async function render({focus=false}={}) {
    const markup=await content(page,context);
    if(ticket!==renderId)return;
    main.innerHTML='<p id="feedback" class="feedback" role="status" tabindex="-1" hidden></p>'+markup;
+   if(page.name==="billetera")paintBalance(main.querySelector("[data-balance]"),context.chain?.chainId);
    if(notice){feedback(notice.message,notice.kind);notice=null;}
    if(focus)main.focus({preventScroll:true});
  } catch(error) {
@@ -80,6 +86,7 @@ async function show(message,name,id) {
 function paintWallet() {
  const node=document.querySelector("#wallet-state");
  if(node&&context.user)node.innerHTML=walletMarkup(context.user,context.chain?.chainId,context.oldProof);
+ paintBalance(node?.querySelector("[data-balance]"),context.chain?.chainId);
 }
 
 async function chainAction(options,ticket=renderId) {
@@ -114,6 +121,9 @@ async function processForm(action,id,values,data) {
    case "decision": await api(`/review/${s(id)}/decision`,"POST",{...values,version});return show("Decisión registrada.");
    case "listing-publish": await api("/listings","POST",{tokenId:values.tokenId,priceWei:wei(values.price)});return show("Terreno publicado.");
    case "listing-edit": await api(`/listings/${s(id)}`,"PATCH",{revision:Number(values.revision),priceWei:wei(values.price)});return show("Precio actualizado.");
+   case "validator-create":
+     await api("/admin/validators","POST",{email:values.email,password:values.password});
+     return show("Validador creado. Vincula su billetera antes de autorizarlo en cadena.");
    case "assign": await api(`/admin/reviews/${s(id)}/assignment`,"POST",{version,validatorId:values.validatorId});return show("Expediente asignado.");
    case "duration": return chainAction({type:"market",method:"setDuration",args:[Number(values.hours)*3600],label:"Cambio de plazo"});
    case "wallet-change": {
@@ -146,7 +156,6 @@ async function processButton(action,d) {
    case "request-withdraw":
    case "request-reject": await api(`/requests/${id}/${action.split("-")[1]}`,"POST");return show("Solicitud actualizada.");
    case "user-status": await api(`/admin/users/${id}/status`,"PATCH",{active:d.active==="true"});return show("Estado de la cuenta actualizado.");
-   case "role": await api(`/admin/validators/${id}`,"PATCH",{enabled:d.enabled==="true"});return show("Acceso de validador actualizado.");
    case "validator-chain": return chainAction({type:"nft",method:"setValidator",args:[d.wallet,d.enabled==="true"],label:"Permiso de validador"});
    case "approval":
    case "mint": {
@@ -199,7 +208,17 @@ async function run(control,action) {
 
 document.addEventListener("click",(event)=>{
  const control=event.target.closest("[data-action]");
- if(control)run(control,()=>processButton(control.dataset.action,control.dataset));
+ if(!control)return;
+ const apply=()=>run(control,()=>processButton(control.dataset.action,control.dataset));
+ if(control.dataset.action!=="user-status")return apply();
+ const dialog=document.createElement("dialog");
+ dialog.setAttribute("aria-labelledby","confirm-title");
+ dialog.innerHTML='<h2 id="confirm-title"></h2><p></p><form method="dialog" class="row"><button class="button secondary" autofocus value="cancel">Cancelar</button><button class="button" value="ok">Confirmar</button></form>';
+ dialog.querySelector("h2").textContent=control.textContent+" cuenta";
+ dialog.querySelector("p").textContent=control.closest(".record").querySelector("strong").textContent;
+ dialog.onclose=()=>{dialog.remove();if(dialog.returnValue==="ok"&&control.isConnected)apply();};
+ document.body.append(dialog);
+ dialog.showModal();
 });
 main.addEventListener("submit",(event)=>{
  event.preventDefault();
@@ -209,6 +228,11 @@ main.addEventListener("submit",(event)=>{
  run(event.submitter,()=>processForm(element.dataset.form,element.dataset.id,Object.fromEntries(data),data));
 });
 main.addEventListener("input",(event)=>{
+ if(event.target.id==="account-filter"){
+   const q=event.target.value.trim().toLowerCase();
+   for(const row of main.querySelectorAll(".directory .record"))row.hidden=!row.textContent.toLowerCase().includes(q);
+   return;
+ }
  const form=event.target.closest("#filters");
  if(!form)return;
  const {search,zone,state}=Object.fromEntries(new FormData(form));
@@ -218,10 +242,23 @@ main.addEventListener("input",(event)=>{
  main.querySelector("#results").innerHTML=results.length?results.map(land).join(""):empty("Sin coincidencias","Prueba con otro nombre o filtra por otra zona.");
 });
 const menu=document.querySelector(".menu-toggle");
-menu.addEventListener("click",()=>menu.setAttribute("aria-expanded",String(mast.classList.toggle("open"))));
+function setMenu(open){
+ mast.classList.toggle("open",open);
+ menu.setAttribute("aria-expanded",String(open));
+}
+menu.addEventListener("click",()=>setMenu(!mast.classList.contains("open")));
+mast.addEventListener("click",event=>{
+ if(event.target.closest("a"))setMenu(false);
+});
+mast.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&mast.classList.contains("open")){
+   setMenu(false);
+   menu.focus();
+ }
+});
 document.querySelector(".skip").addEventListener("click",(event)=>{event.preventDefault();main.focus();});
 window.addEventListener("hashchange",()=>{
- mast.classList.remove("open");menu.setAttribute("aria-expanded","false");window.scrollTo(0,0);render({focus:true});
+ setMenu(false);window.scrollTo(0,0);render({focus:true});
 });
 window.addEventListener("predio-wallet",paintWallet);
 render();

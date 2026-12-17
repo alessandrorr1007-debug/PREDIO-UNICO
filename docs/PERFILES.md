@@ -1,8 +1,29 @@
-# Perfiles comerciales de PredioÚnico
+# Cuentas y permisos de PredioÚnico
 
-## Alcance aprobado el 13 de diciembre de 2026
+## Alta institucional independiente
 
-Cada cuenta nueva elige un perfil comercial obligatorio. El formulario no marca una opción por defecto. La API acepta únicamente `buyer` o `seller` en `POST /api/v1/auth/register`. La cuenta y su perfil se crean en una transacción. Los roles institucionales requieren asignación autorizada.
+El registro público solo crea cuentas comerciales. Las cuentas institucionales nuevas no tienen fila en `commercial_profiles`. Se conservan las cuentas históricas, los documentos y sus relaciones. El rol efectivo se obtiene de la sesión y la base de datos en cada solicitud.
+
+| Cuenta | Alta | Permisos |
+| --- | --- | --- |
+| Administrador | Inicializador interno, una vez por esquema | Crear validadores, suspender o reactivar cuentas, asignar expedientes, auditar y solicitar operaciones de gobierno |
+| Validador | Administrador → Administración → Nuevo validador | Revisar solo los expedientes asignados con permiso vigente en cadena |
+| Vendedor | Registro público | Registrar, publicar, aceptar solicitudes y retirar créditos propios |
+| Comprador | Registro público | Solicitar, depositar, liquidar y retirar devoluciones propias |
+
+### Inicialización
+
+1. Seleccionar el entorno aislado y comprobar el host, puerto, esquema y usuario de aplicación. Sepolia utiliza 127.0.0.1, puerto 33317 y esquema predio_unico_sepolia. No usar la cuenta de migración.
+2. Proporcionar al proceso de inicialización `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` desde un entorno privado efímero. Usar una contraseña aleatoria única de 12 a 128 caracteres. No incluir el secreto en la línea de comandos, registros, archivos versionados o entorno del servidor.
+3. Para el perfil Sepolia ejecutar `node --env-file=.env.sepolia scripts/bootstrap-admin.js` sin variables DB heredadas de otro perfil. El procedimiento valida el correo, aplica scrypt con sal aleatoria y usa un bloqueo exclusivo y una transacción con auditoría. Si existe un administrador o el correo ya está registrado, no convierte la cuenta. Descartar las variables de inicialización al terminar.
+4. Iniciar sesión, comprobar la red y vincular la cuenta administrativa del manifiesto mediante la firma del reto. Un rol en la aplicación no concede autoridad sobre el contrato.
+5. En Administración crear al validador con un correo nuevo y una contraseña única, que debe entregarse en privado. El validador inicia sesión y vincula su propia dirección. El administrador comprueba la dirección y autoriza en cadena con MetaMask. Esperar el permiso vigente antes de asignar expedientes. La suspensión local invalida sesiones, la revocación en cadena requiere una operación independiente.
+
+La API exige sesión administrativa para `POST /api/v1/admin/validators`. Solo admite correo y contraseña. Se retiró el cambio de perfil institucional por PATCH. Las cuentas comerciales y las autorizaciones del contrato se comprueban por separado.
+
+## Perfiles comerciales
+
+Cada cuenta de registro público elige un perfil comercial obligatorio. El formulario no marca una opción por defecto. La API acepta únicamente `buyer` o `seller` en `POST /api/v1/auth/register`. La cuenta y su perfil se crean en una transacción. Los roles institucionales requieren asignación autorizada.
 
 | Función | Comprador | Vendedor |
 |---|---|---|
@@ -14,13 +35,13 @@ Cada cuenta nueva elige un perfil comercial obligatorio. El formulario no marca 
 | Liquidación y vencimiento | Según el estado y la participación en el acuerdo | Según el estado y la participación en el acuerdo |
 | Billetera | Vincular, cambiar, retirar reembolsos | Vincular, cambiar, retirar créditos |
 
-El menú autenticado abre el resumen del perfil. Inicio y El proyecto pertenecen al área pública. El catálogo sigue siendo de lectura pública. Una compra liquidada aparece en Propiedades adquiridas al comprobar la titularidad. El comprador no recibe acceso al expediente privado por haber adquirido el NFT.
+El menú autenticado abre el resumen del perfil. La navegación pública contiene Inicio, Explorar, Ingresar y Crear cuenta. El catálogo sigue siendo de lectura pública. Una compra liquidada aparece en Propiedades adquiridas al comprobar la titularidad. El comprador no recibe acceso al expediente privado por haber adquirido el NFT.
 
 ## Autorización
 
 El servidor determina el rol a partir de la sesión y de MySQL en cada petición. No acepta un rol remitido por el cliente para elevar los permisos de una operación. Las comprobaciones de rol se complementan con las de titularidad, revisión, estado de la cadena y participante. Las solicitudes se filtran por identificador de cuenta y los acuerdos por la billetera de la parte correspondiente.
 
-El administrador gestiona cuentas, validadores y asignaciones. El validador accede a expedientes asignados y a sus acciones de revisión. Durante una asignación institucional prevalece ese rol sobre el perfil comercial. El registro no permite solicitar esas funciones.
+El administrador gestiona cuentas, validadores y asignaciones. El validador accede a expedientes asignados y a sus acciones de revisión. Los roles institucionales se crean de forma independiente. El registro no permite solicitar esas funciones.
 
 Los contratos siguen aplicando sus reglas por dirección y estado. Los perfiles son permisos de la aplicación y no modifican las funciones públicas de Ethereum. Se conserva el derecho contractual del beneficiario a retirar su saldo.
 

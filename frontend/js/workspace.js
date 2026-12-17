@@ -32,6 +32,11 @@ export function permitted(role,name){
 export const chooseRole=`<fieldset class="roles"><legend>Tipo de cuenta</legend>
 <label><input type="radio" name="role" value="buyer" required>${icon("explorar")}<strong>Comprador</strong><small>Buscar y adquirir predios</small></label>
 <label><input type="radio" name="role" value="seller" required>${icon("mis-predios")}<strong>Vendedor</strong><small>Registrar y vender predios</small></label></fieldset>`;
+function bars(title,items){
+ const max=Math.max(1,...items.map(([,n])=>n));
+ return `<section class="panel chart"><h2>${title}</h2>${items.map(([label,n])=>
+   `<div><span>${label}</span><meter aria-label="${label}" min="0" max="${max}" value="${n}"></meter><strong>${n}</strong></div>`).join("")}</section>`;
+}
 export async function dashboard(user,{tag,link,empty,stale}){
  const role=user.role, buyer=role==="buyer";
  const main=menus[role][0];
@@ -39,7 +44,15 @@ export async function dashboard(user,{tag,link,empty,stale}){
  <h1>${{buyer:"Mis compras",seller:"Mis ventas",validator:"Mis revisiones",admin:"Administración"}[role]}</h1>
  <p>${h(user.email)}</p><a class="button" href="${route(main[0])}">${main[1]} ${icon("arrow")}</a></div></section>`;
  const wallet=`<section class="panel wallet-summary"><span class="tile">${icon("billetera")}</span><div><h2>Billetera</h2><p>${user.wallet?h(user.wallet.slice(0,8)+"…"+user.wallet.slice(-6)):"Sin vincular"}</p></div>${link("Gestionar billetera","billetera")}</section>`;
- if(!["seller","buyer"].includes(role))return heading+wallet;
+ if(role==="admin"){
+   const [accounts,validators,reviews]=await Promise.all(["users","validators","reviews"].map(path=>api("/admin/"+path)));
+   return heading+`<div class="overview">${bars("Cuentas en el directorio",["seller","buyer","validator","admin"].map(key=>[labels[key],accounts.filter(x=>x.role===key).length]))}<div>${wallet}<section class="panel next"><h2>Supervisión</h2><p>${validators.filter(v=>v.active&&v.onChain?.active).length} validadores autorizados · ${reviews.length} expedientes</p>${link("Gestionar equipo","admin")}</section></div></div>`;
+ }
+ if(role==="validator"){
+   const queue=user.wallet&&await api("/review/queue").catch(error=>{if(error.status===403)return null;throw error;});
+   if(!queue)return heading+`<div class="overview"><section class="panel"><h2>Acceso a revisión</h2><p>${user.wallet?"Pendiente de confirmar el permiso en cadena.":"Vincula tu billetera para solicitar autorización."}</p></section>${wallet}</div>`;
+   return heading+`<div class="overview">${bars("Expedientes asignados",[["En revisión",queue.filter(q=>q.state==="review").length],["Aprobados",queue.filter(q=>q.state==="approved").length]])}${wallet}</div>`;
+ }
  const [assets,requests,agreements,list]=await Promise.all([api("/properties/mine"),api("/requests/mine"),api("/agreements"),buyer?api("/listings"):api("/listings/mine")]);
  const pending=requests.requests.filter(x=>["pending","signing"].includes(x.state));
  const active=agreements.agreements.filter(x=>["waiting","funded"].includes(x.state));
@@ -50,6 +63,7 @@ export async function dashboard(user,{tag,link,empty,stale}){
  const items=[...active,...agreements.agreements.filter(x=>!active.includes(x))].slice(0,4);
  const section=buyer?"acuerdos":"ventas";
  return heading+stale(assets.stale||requests.stale||agreements.stale||list.stale)+`<div class="stats">${stats.map(([key,label,value])=>`<a href="${route(key)}"><span class="tile">${icon(label==="Crédito disponible"?"creditos":key)}</span><strong>${h(value)}</strong><span>${label}</span></a>`).join("")}</div>
+ ${bars("Estado de los acuerdos",[["Por depositar",agreements.agreements.filter(a=>a.state==="waiting").length],["Con depósito",agreements.agreements.filter(a=>a.state==="funded").length],["Finalizados",agreements.agreements.filter(a=>!active.includes(a)).length]])}
  <div class="overview"><section class="panel"><div class="section-head"><h2>${buyer?"Acuerdos":"Ventas"}</h2><a href="${route(section)}">Ver todo</a></div>
  ${items.length?items.map(x=>`<a class="deal" href="${route("acuerdo",x.id)}"><span><b>Predio NFT ${h(x.tokenId)}</b><small>${eth(x.priceWei)} ETH</small></span>${tag(x.state)}${icon("arrow")}</a>`).join(""):empty("Aún no hay acuerdos",buyer?"Las solicitudes aceptadas aparecerán aquí.":"Acepta una solicitud para iniciar una venta.")}</section>
  <div>${wallet}<section class="panel next"><h2>${pending.length?"Solicitudes pendientes":buyer?"Ofertas disponibles":"Publicaciones"}</h2>

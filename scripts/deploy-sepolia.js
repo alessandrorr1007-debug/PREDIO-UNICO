@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {existsSync,readFileSync,writeFileSync,appendFileSync} from "node:fs";
+import {existsSync,writeFileSync,appendFileSync} from "node:fs";
 import {formatEther,keccak256} from "ethers";
 import hre from "hardhat";
 import {getContracts,names} from "./deployment-checks.js";

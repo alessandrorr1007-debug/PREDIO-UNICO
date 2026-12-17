@@ -75,7 +75,7 @@ export function walletRoutes(pool, config, chain) {
       const nonce = opaque();
       const expiresAt = new Date(Date.now() + 300000).toISOString();
       const message = [
-        "PredioÚnico · Verificación de control de billetera", config.origin, `Cuenta: ${user.id}`,
+        "PredioÚnico · Verificación de control de billetera", config.uiOrigin ?? config.origin, `Cuenta: ${user.id}`,
         `Dirección: ${wallet}`, `Red: ${chainId}`, `Propósito: ${purpose}`, `Nonce: ${nonce}`,
         `Vence: ${expiresAt}`,
       ].join("\n");

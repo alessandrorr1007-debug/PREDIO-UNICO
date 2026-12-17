@@ -123,3 +123,12 @@ export function friendlyError(error) {
   if ([4902, -32603].includes(error?.code)) return "Añade o selecciona la red de prueba correspondiente en MetaMask.";
   return error?.message || "No se pudo completar la operación.";
 }
+
+export async function paintBalance(node,expected){
+  if(!node||!connected||!selected||chainId!==expected)return;
+  const address=selected;
+  try{
+    const balance=await raw.request({method:"eth_getBalance",params:[address,"latest"]});
+    if(node.isConnected&&address===selected&&chainId===expected)node.textContent=formatEther(balance)+" ETH de prueba";
+  }catch{node.textContent="Saldo no disponible";}
+}

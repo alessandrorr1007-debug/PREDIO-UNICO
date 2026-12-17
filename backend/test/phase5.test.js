@@ -87,7 +87,9 @@ async function api(method, path, body, user, expected = 200, custom = {}) {
 
 async function account(label) {
   const email = `${label}@example.test`;
-  const { data } = await api("POST", "/auth/register", { email, password, role: label === "seller" ? "seller" : "buyer" }, null, 201);
+  const { data } = label==="admin" ? {data:await one(pool,"SELECT id FROM users WHERE email=?",[email])}
+    : label==="validator" ? await api("POST","/admin/validators",{email,password},admin,201)
+    : await api("POST", "/auth/register", { email, password, role: label === "seller" ? "seller" : "buyer" }, null, 201);
   const { response } = await api("POST", "/auth/login", { email, password });
   return { id: data.id, email, cookie: response.headers.get("set-cookie").split(";")[0], wallet: tempKey().connect(provider) };
 }
@@ -173,17 +175,39 @@ test("MySQL 8.4: migración idempotente, checksum, permisos mínimos y rollback"
 });
 
 test("registra usuarios, protege sesión, errores y privilegios", async () => {
-  admin = await account("admin");
+  const initialize = (email,secret) => promisify(execFile)(process.execPath, ["scripts/bootstrap-admin.js"], {
+    env: { ...process.env, DB_HOST: db.host, DB_PORT: String(db.port), DB_NAME: db.database,
+      DB_USER: db.user, DB_PASSWORD: db.password, DB_SERVER_PUBLIC_KEY: process.env.TEST_MYSQL_PUBLIC_KEY || "",
+      BOOTSTRAP_ADMIN_EMAIL: email, BOOTSTRAP_ADMIN_PASSWORD: secret },
+  });
+  await assert.rejects(initialize("admin@example.test","short"));
   seller = await account("seller");
+  await assert.rejects(initialize(seller.email,password));
+  assert.equal((await api("GET","/me",null,seller)).data.role,"seller");
+  const bootstrap = await initialize("admin@example.test",password);
+  await assert.rejects(initialize("another@example.test",password));
+  assert.match(bootstrap.stdout, /administrativa inicial habilitada/);
+  admin = await account("admin");
   buyer = await account("buyer");
   validator = await account("validator");
   other = await account("other");
-  const bootstrap = await promisify(execFile)(process.execPath, ["scripts/bootstrap-admin.js"], {
-    env: { ...process.env, DB_HOST: db.host, DB_PORT: String(db.port), DB_NAME: db.database,
-      DB_USER: db.user, DB_PASSWORD: db.password, DB_SERVER_PUBLIC_KEY: process.env.TEST_MYSQL_PUBLIC_KEY || "",
-      BOOTSTRAP_ADMIN_EMAIL: admin.email },
-  });
-  assert.match(bootstrap.stdout, /administrativa inicial habilitada/);
+  await api("POST","/admin/validators",{email:"anon@example.test",password},null,401);
+  for(const user of [admin,validator]){
+    await api("POST","/auth/profile",{role:"seller"},user,403);
+    await api("POST","/properties",{},user,403);
+    await api("GET","/agreements",null,user,403);
+  }
+  for (const role of ["admin","validator"]) {
+    await api("POST","/auth/register",{email:"intruso@example.test",password,role},null,400);
+  }
+  for(const user of [seller,buyer,validator]){
+    await api("POST","/admin/validators",{email:"intruso@example.test",password},user,403);
+    await api("GET","/admin/users",null,user,403);
+  }
+  await api("POST","/admin/validators",{email:buyer.email,password},admin,409);
+  await api("POST","/admin/validators",{email:"intruso@example.test",password,role:"admin"},admin,400);
+  await api("PATCH","/admin/validators/"+buyer.id,{enabled:true},admin,404);
+  assert.equal(Number((await one(pool,"SELECT COUNT(*) n FROM commercial_profiles c JOIN users u ON c.user_id=u.id WHERE u.role IN ('admin','validator')")).n),0);
   await api("POST", "/auth/register", { email: " SELLER@example.test ", password, role:"seller" }, null, 409);
   await api("POST", "/auth/login", { email: seller.email, password: "' OR 1=1 --" }, null, 401);
   await api("POST", "/auth/logout", null, buyer, 403, { Origin: "https://third-party.example" });
@@ -235,7 +259,7 @@ test("valida contexto, firma, expiración y consumo concurrente de desafíos", a
 test("expedientes, PDF privado, subsanación, aprobación firmada y emisión real", async () => {
   await send(nft.connect(governor).setValidator(validator.wallet.address, true));
   await sync();
-  await api("PATCH", `/admin/validators/${validator.id}`, { enabled: true }, admin, 204);
+  assert.equal((await api("GET","/me",null,validator)).data.role,"validator");
   property = (await api("POST", "/properties", card("REG-00000001"), seller, 201)).data;
   await api("POST", "/properties", card(" ｒｅｇ-０００００００１ "), seller, 409);
   await api("POST", `/properties/${property.id}/submit`, { version: 1 }, seller, 409);

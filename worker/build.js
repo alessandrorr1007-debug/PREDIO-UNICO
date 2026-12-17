@@ -40,7 +40,12 @@ export async function build(snapshot,dir) {
     const rows=events.map(e=>`<li><b>${labels[e.kind]}</b> · Bloque ${e.block}, evento ${e.index}<br>
       <a href="${e.explorer}">${e.hash}</a></li>`).join("");
     await emit(path.slice(1)+".html",`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-      <title>PredioÚnico · NFT ${id}</title><style>body{max-width:48rem;margin:auto;padding:1.5rem;background:#f6f8f5;color:#073b35;font:1rem/1.6 system-ui;overflow-wrap:anywhere}a{color:#096451}li{margin:1rem 0}img{max-width:100%}</style>
+      <title>PredioÚnico · NFT ${id}</title><style>body{max-width:56rem;margin:auto;padding:clamp(1rem,4vw,3rem);background:#f4f7fa;color:#122b40;font:1rem/1.6 system-ui;overflow-wrap:anywhere}
+      header{padding:1rem 1.4rem;border-radius:1rem;color:#99eed7;background:#102639;font-weight:700}
+      h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.1;letter-spacing:-.05em}
+      a{color:#00665e;text-underline-offset:.2em}ol{padding:0;list-style:none}
+      li{border-left:4px solid #00796d;background:white;padding:1rem 1.3rem;margin:.8rem 0;border-radius:.6rem}
+      li a{font: .87rem monospace}img{max-width:90%;background:white;padding:10px;border-radius:1rem}footer{color:#526679}</style>
       <header>PredioÚnico · Sepolia · NFT ${id}</header><h1>${esc(t.title)}</h1><p>${esc(t.summary)}</p>
       <p>${esc(t.zone)} · ${t.area} m²</p><p>Contrato ERC-721 · ${nft}</p>
       <img width="200" alt="QR del pasaporte" src="/qr/${id}"><p><a href="/metadata/${id}">Metadatos ERC-721</a> · <a href="/history/${id}">Historial JSON</a></p>

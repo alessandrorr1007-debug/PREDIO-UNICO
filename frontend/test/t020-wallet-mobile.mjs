@@ -6,7 +6,7 @@ try{
  let state='pending';
  await page.route('**/api/v1/transactions/*',route=>route.fulfill({json:{state}}));
  await page.route('**/api/v1/wallet/challenges',route=>route.fulfill({json:{nonce:'test',message:'simulated'}}));
- await page.goto('http://127.0.0.1:3000/');
+ await page.goto(process.env.PREDIO_TEST_ORIGIN||'http://127.0.0.1:3000/');
  const results=await page.evaluate(async()=>{
   const w=await import('/ui/js/web3.js'),events={},user='0x'+'1'.repeat(40);
   let account=user,chain='0x7a69';

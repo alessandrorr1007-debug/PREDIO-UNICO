@@ -24,6 +24,16 @@ const verifyWidth=async page=>{
  const sizes=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);
  assert.equal(sizes[0],sizes[1],"Desborde en "+page.url()+" "+sizes.join("/"));
 };
+async function inspectScreen(page,name){
+ if(process.env.PREDIO_VISUAL!=="1")return;
+ const before=page.viewportSize();
+ for(const width of [1440,820,360]){
+   await page.setViewportSize({width,height:900});
+   await verifyWidth(page);
+   await shot(page,name+"-"+width);
+ }
+ await page.setViewportSize(before);
+}
 const heading=async(page,name)=>{
  await page.getByRole("heading",{name,exact:true}).first().waitFor();
  await verifyWidth(page);
@@ -91,17 +101,19 @@ async function context(role,viewport={width:1280,height:900}) {
 }
 
 async function register(page,role) {
+ if(["seller","buyer"].includes(role)){
  await go(page,"registro");
  await heading(page,"Crea tu cuenta");
  await page.locator(`input[name="role"][value="${role==="seller"?"seller":"buyer"}"]`).check();
  await fill(page,"Correo electrónico",account[role].email);
  await fill(page,"Contraseña",fixture.password);
  await page.locator("main").getByRole("button",{name:"Crear cuenta",exact:true}).click();
+ }else await go(page,"ingresar");
  await heading(page,"Ingresa a PredioÚnico");
  await fill(page,"Correo electrónico",account[role].email);
  await fill(page,"Contraseña",fixture.password);
  await page.locator("main").getByRole("button",{name:"Ingresar",exact:true}).click();
- await heading(page,role==="seller"?"Mis ventas":"Mis compras");
+ await heading(page,{admin:"Administración",validator:"Mis revisiones",buyer:"Mis compras",seller:"Mis ventas"}[role]);
  await page.getByRole("link",{name:"Gestionar billetera"}).click();
  await click(page,"Conectar MetaMask");
  await page.getByText(account[role].wallet.address.toLowerCase(),{exact:true}).waitFor();
@@ -112,6 +124,8 @@ async function register(page,role) {
  }
  await click(page,"Firmar y vincular");
  await status(page,"Billetera vinculada.");
+ await page.locator("[data-balance]").filter({hasText:"ETH"}).waitFor();
+ await inspectScreen(page,role+"-connected");
 }
 
 const schema=JSON.parse(await readFile(testDir+"/manifest.json","utf8"));
@@ -119,7 +133,6 @@ const nftABI=JSON.parse(await readFile("deployments/abi/PredioNFT.json","utf8"))
 const marketABI=JSON.parse(await readFile("deployments/abi/PredioMarketplace.json","utf8"));
 const nft=new Contract(schema.contracts.PredioNFT.address,nftABI,rpc);
 const market=new Contract(schema.contracts.PredioMarketplace.address,marketABI,rpc);
-const price="50000000000000000";
 const send=async (p)=>(await p).wait();
 
 async function sessionApi(ctx,path,method="GET",data){
@@ -168,18 +181,22 @@ async function addListing(contexts,index,title,zone,amount) {
 
 try {
  const admin=await context("admin"), validator=await context("validator"), seller=await context("seller"), buyer=await context("buyer");
- for(const [name,{page}] of Object.entries({admin,validator,seller,buyer}))await register(page,name);
- console.log("Cuentas y billeteras verificadas.");
  loadEnvFile(testDir+"/server.env");
- await promisify(execFile)(process.execPath,["scripts/bootstrap-admin.js"],{env:{...process.env,BOOTSTRAP_ADMIN_EMAIL:account.admin.email}});
+ await promisify(execFile)(process.execPath,["scripts/bootstrap-admin.js"],{env:{...process.env,BOOTSTRAP_ADMIN_EMAIL:account.admin.email,BOOTSTRAP_ADMIN_PASSWORD:fixture.password}});
+ await register(admin.page,"admin");
+ await go(admin.page,"admin");
+ await fill(admin.page,"Correo del validador",account.validator.email);
+ await fill(admin.page,"Contraseña del validador",fixture.password);
+ await click(admin.page,"Crear validador");
+ await status(admin.page,"Validador creado");
+ for(const [name,{page}] of Object.entries({validator,seller,buyer}))await register(page,name);
+ console.log("Cuentas y billeteras verificadas.");
  await go(admin.page,"admin");
  await heading(admin.page,"Administración");
- let line=admin.page.locator(".record").filter({hasText:account.validator.email});
+ const line=admin.page.locator(".record").filter({hasText:account.validator.email});
  await line.getByRole("button",{name:"Autorizar en cadena"}).click();
  await status(admin.page,"El servidor confirmó");
- line=admin.page.locator(".record").filter({hasText:account.validator.email});
- await line.getByRole("button",{name:"Habilitar acceso",exact:true}).click();
- await status(admin.page,"Acceso de validador actualizado");
+ assert.equal(await admin.page.getByText("Habilitar acceso",{exact:true}).count(),0);
  await go(buyer.page,"admin");
  await heading(buyer.page,"Acceso restringido");
  assert.equal((await buyer.ctx.request.get(origin+"/api/v1/admin/users")).status(),403);
@@ -192,6 +209,7 @@ try {
  await fill(seller.page,"Zona pública ficticia","Moche · La Libertad");
  await click(seller.page,"Guardar borrador");
  await heading(seller.page,"Parcela Valle de Moche");
+ await inspectScreen(seller.page,"expediente");
  await seller.page.getByLabel("PDF de hasta 10 MiB").setInputFiles({name:"expediente.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.7\n%%EOF")});
  await click(seller.page,"Cargar PDF");
  await status(seller.page,"PDF guardado");
@@ -230,6 +248,7 @@ try {
  await click(validator.page,"Registrar decisión");
  await status(validator.page,"Decisión registrada");
  await shot(validator.page,"validacion");
+ await inspectScreen(validator.page,"revision");
  console.log("Acceso, PDF privado, asignación y decisión verificados.");
  await click(validator.page,"Registrar aprobación en cadena");
  await status(validator.page,"El servidor confirmó");
@@ -249,6 +268,59 @@ try {
  assert.equal(await visitor.page.evaluate(()=>document.activeElement.textContent),"Ir al contenido");
  assert(await visitor.page.evaluate(()=>document.documentElement.scrollWidth===innerWidth));
  await shot(visitor.page,"inicio-escritorio");
+ if(process.env.PREDIO_VISUAL==="1"){
+   await import("./accessibility.mjs");
+   const header=await visitor.ctx.newPage();
+   header.on("pageerror",error=>issues.push(error.message));
+   header.on("response",r=>{
+     if(r.status()>=400 && !(r.status()===401 && r.url()===origin+"/api/v1/me"))issues.push(r.status()+" "+r.url());
+   });
+   for(const width of [1440,820,721,720,360]){
+     await header.setViewportSize({width,height:900});
+     await go(header,"proyecto");
+     await header.waitForURL(origin+"/#inicio");
+     await heading(header,"Terrenos con historia verificable.");
+     const menu=header.locator(".menu-toggle");
+     assert.equal(await menu.isVisible(),width<=720);
+     if(width<=720)await menu.click();
+     const links=header.locator(".masthead nav a:visible, .masthead .access a:visible");
+     assert.deepEqual(await links.allTextContents(),["Inicio","Explorar","Ingresar","Crear cuenta"]);
+     assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(a=>a.hash)),["#inicio","#explorar","#ingresar","#registro"]);
+     await verifyWidth(header);
+     if([1440,820,360].includes(width))await shot(header,"menu-"+width);
+     if(width<=720){
+       await header.keyboard.press("Escape");
+       assert.equal(await menu.getAttribute("aria-expanded"),"false");
+       await menu.click();
+       await links.first().click();
+       assert.equal(await menu.getAttribute("aria-expanded"),"false");
+     }
+   }
+   await header.close();
+   console.log("Menú y redirección comprobados a 1440, 820, 721, 720 y 360 px.");
+   for(const [role,owner,routes] of [
+    ["guest",visitor,["inicio","ingresar","registro","explorar"]],
+    ["admin",admin,["panel","admin","billetera"]],
+    ["validator",validator,["panel","validador","billetera"]],
+    ["seller",seller,["panel","registro-predio","mis-predios","publicaciones","solicitudes","ventas","creditos","billetera"]],
+    ["buyer",buyer,["panel","explorar","solicitudes","acuerdos","adquiridos","billetera"]]
+   ]){
+    const preview=await owner.ctx.newPage();
+    preview.on("pageerror",error=>issues.push(error.message));
+    for(const route of routes){
+      await go(preview,route);
+      await preview.locator("main h1").first().waitFor();
+      assert.equal(await preview.locator("main h1").first().textContent()==="Acceso restringido",false);
+      for(const width of [1440,820,360]){
+        await preview.setViewportSize({width,height:900});
+        await verifyWidth(preview);
+        await shot(preview,role+"-"+route+"-"+width);
+      }
+    }
+    await preview.close();
+   }
+ }
+
  const mobile=await context(null,{width:360,height:800});
  await go(mobile.page,"inicio");
  await heading(mobile.page,"Terrenos con historia verificable.");
@@ -268,6 +340,8 @@ try {
  console.log("Catálogo y navegación a 360 y 1280 px verificados.");
  await fill(buyer.page,"Buscar terreno","Moche");
  await buyer.page.getByRole("link",{name:"Ver terreno"}).click();
+ await heading(buyer.page,"Sobre el terreno");
+ await inspectScreen(buyer.page,"detalle");
  await click(buyer.page,"Solicitar compra");
  await heading(buyer.page,"Mis operaciones");
  await go(seller.page,"billetera");
@@ -308,6 +382,7 @@ try {
  await buyer.page.getByRole("link",{name:"Ver acuerdo"}).first().click();
  await heading(buyer.page,"Acuerdo 1");
  await shot(buyer.page,"acuerdo");
+ await inspectScreen(buyer.page,"acuerdo");
  await click(buyer.page,"Depositar");
  await status(buyer.page,"El servidor confirmó");
  await click(buyer.page,"Liquidar");
@@ -324,6 +399,8 @@ try {
  await go(buyer.page,"explorar");
  await fill(buyer.page,"Buscar terreno","Mirador");
  await buyer.page.getByRole("link",{name:"Ver terreno"}).click();
+ await heading(buyer.page,"Sobre el terreno");
+ await inspectScreen(buyer.page,"detalle");
  await click(buyer.page,"Solicitar compra");
  await heading(buyer.page,"Mis operaciones");
  await go(seller.page,"mis-compras");
@@ -355,6 +432,7 @@ try {
  assert.equal(refunded.creditWei,String(await market.claimableWei(account.buyer.wallet.address)));
  assert.equal((await nft.ownerOf(2n)).toLowerCase(),account.seller.wallet.address.toLowerCase());
  await shot(buyer.page,"devolucion-vencimiento");
+ await inspectScreen(buyer.page,"devolucion");
  await click(buyer.page,"Retirar crédito");
  await status(buyer.page,"El servidor confirmó");
  assert.equal(await market.claimableWei(account.buyer.wallet.address),0n);
@@ -363,6 +441,17 @@ try {
  await go(admin.page,"admin");
  await heading(admin.page,"Administración");
  await shot(admin.page,"administracion");
+ if(process.env.PREDIO_VISUAL==="1"){
+   await fill(admin.page,"Filtrar cuentas","validator@");
+   assert.equal(await admin.page.locator(".directory .record:visible").count(),1);
+   await click(admin.page,"Suspender");
+   await inspectScreen(admin.page,"confirmacion");
+   await click(admin.page,"Cancelar");
+   await import("./passports.mjs");
+   await import("./roles.mjs");
+   await import("./t020-wallet-mobile.mjs");
+ }
+ if(process.env.PREDIO_MOBILE==="1")await import("./t020-mobile.mjs");
  assert.deepEqual(issues,[]);
  console.log("Navegador: cuentas, roles, PDF privado, validación, emisión, catálogo, firma rechazada, red/cuenta, venta y retiro verificados.");
 } finally {

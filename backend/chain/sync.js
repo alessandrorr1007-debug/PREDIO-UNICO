@@ -120,6 +120,9 @@ export async function createChain(pool, config) {
     if (entry.transactions.length > 0) {
       receipts = await provider.send("eth_getBlockReceipts", [toQuantity(entry.height)]).catch(() => null);
     }
+    if (!receipts && config.chainId === 11155111 && entry.transactions.length) {
+      throw new Error("Recibos de bloque no disponibles en Sepolia.");
+    }
     if (!receipts) {
       receipts = [];
       for (const hash of entry.transactions) receipts.push(await provider.send("eth_getTransactionReceipt", [hash]));
@@ -171,16 +174,24 @@ export async function createChain(pool, config) {
       }
       const stop = Math.min(head.height, height + 64);
       while (height < stop) {
-        const next = await block(provider, ++height);
-        if (!next || next.parent !== current.hash) throw new Error("La cadena cambió durante el recorrido.");
-        const discovered = await readEvents(provider, next);
-        await db.execute("INSERT INTO chain_blocks VALUES(?,?,?,?)", [height, next.hash, next.parent, next.time]);
-        for (const event of discovered) {
-          await db.execute("INSERT INTO chain_events VALUES(?,?,?,?,?,?,?)",
-            [config.chainId, event.hash, event.index, height, event.address, event.kind, JSON.stringify(event.payload)]);
-          applyEvent(projection, event);
+        // Prefetch only on Sepolia. Commit in canonical order after checking every receipt.
+        const count = Math.min(config.chainId === 11155111 ? 6 : 1, stop - height);
+        const pending = await Promise.all(Array.from({length: count}, async (_, i) => {
+          const next = await block(provider, height + i + 1);
+          if (!next || next.height !== height + i + 1) throw new Error("Altura de bloque incorrecta.");
+          return { next, discovered: await readEvents(provider, next) };
+        }));
+        for (const { next, discovered } of pending) {
+          if (next.parent !== current.hash) throw new Error("La cadena cambió durante el recorrido.");
+          height = next.height;
+          await db.execute("INSERT INTO chain_blocks VALUES(?,?,?,?)", [height, next.hash, next.parent, next.time]);
+          for (const event of discovered) {
+            await db.execute("INSERT INTO chain_events VALUES(?,?,?,?,?,?,?)",
+              [config.chainId, event.hash, event.index, height, event.address, event.kind, JSON.stringify(event.payload)]);
+            applyEvent(projection, event);
+          }
+          current = next;
         }
-        current = next;
       }
       if ((await block(provider, height))?.hash !== current.hash) throw new Error("La punta cambió durante el recorrido.");
       await db.execute(`UPDATE chain_state SET fresh=?,height=?,block_hash=?,block_time=?,projection=?,updated_at=UTC_TIMESTAMP(6)

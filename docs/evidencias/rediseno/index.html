@@ -1,0 +1,48 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PredioÚnico · Revisión de interfaz</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e7edf1;color:#112b40;font:16px system-ui}
+header{background:#102639;color:white;padding:16px 4%;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0}
+strong{margin-right:auto;font-size:21px}strong span{color:#99eed7}
+select,button{max-width:100%;padding:10px;border:1px solid #9aaaba;border-radius:9px;font:inherit;background:white;color:#102639;cursor:pointer}
+button{background:#99eed7;border-color:transparent}
+main{width:94%;margin:auto;text-align:center}p{font-size:14px}img{max-width:100%;margin-bottom:30px;box-shadow:0 6px 30px #10263918}
+@media(max-width:640px){header{position:static}select:first-of-type{width:100%}}
+
+body{background:#f1f5f8;color:#132b41}
+header{z-index:2;box-shadow:0 4px 16px #142e4112}
+nav{max-width:1440px;margin:24px auto 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+nav button{background:white;border:2px solid transparent;border-radius:14px;padding:8px;color:#142e41;text-align:left;font-weight:600}
+nav button[aria-pressed=true]{border-color:#00766c;background:#e2f7f1}
+nav img{display:block;width:100%;height:clamp(75px,8vw,126px);object-fit:cover;object-position:top;margin:0 0 8px;border-radius:7px;box-shadow:none}
+nav span{padding-inline:4px}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #d57410;outline-offset:3px}
+#preview{display:block;margin:0 auto 2rem;border-radius:12px}
+h1{font-size:clamp(21px,2.2vw,32px);letter-spacing:-.04em;margin-bottom:4px}
+p{margin:6px auto 20px;color:#475d70}
+@media(max-width:800px){nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}nav button{font-size:13px;text-align:center;padding:5px}nav span{padding:0}nav img{height:48px}header{position:static}strong{width:100%}}
+@media(max-width:420px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav button:first-child{grid-column:1/-1}nav img{display:none}nav button{min-height:44px}}
+</style>
+<header><strong>Predio<span>Único</span></strong><select id="view" aria-label="Pantalla"><option value="guest-inicio">Portada</option><option value="guest-explorar">Catálogo</option><option value="detalle">Ficha del terreno</option><option value="guest-ingresar">Inicio de sesión</option><option value="guest-registro">Registro público</option><option value="admin-panel">Administrador · Resumen</option><option value="admin-admin">Administrador · Cuentas y permisos</option><option value="confirmacion">Administrador · Confirmación</option><option value="validator-panel">Validador · Resumen</option><option value="validator-validador">Validador · Bandeja</option><option value="revision">Validador · Revisión</option><option value="seller-panel">Vendedor · Resumen</option><option value="seller-registro-predio">Vendedor · Registro</option><option value="seller-mis-predios">Vendedor · Predios</option><option value="expediente">Vendedor · Expediente</option><option value="seller-publicaciones">Vendedor · Publicaciones</option><option value="seller-solicitudes">Vendedor · Solicitudes</option><option value="seller-ventas">Vendedor · Ventas</option><option value="seller-creditos">Vendedor · Créditos</option><option value="buyer-panel">Comprador · Resumen</option><option value="buyer-explorar">Comprador · Catálogo</option><option value="buyer-solicitudes">Comprador · Solicitudes</option><option value="buyer-acuerdos">Comprador · Acuerdos</option><option value="buyer-adquiridos">Comprador · Adquisiciones</option><option value="acuerdo">Depósito</option><option value="devolucion">Devolución</option><option value="passport">Pasaporte e historial</option><option value="admin-connected">Administrador · Billetera conectada</option><option value="admin-billetera">Administrador · Sin extensión</option><option value="validator-connected">Validador · Billetera conectada</option><option value="validator-billetera">Validador · Sin extensión</option><option value="buyer-connected">Comprador · Billetera conectada</option><option value="buyer-billetera">Comprador · Sin extensión</option><option value="seller-connected">Vendedor · Billetera conectada</option><option value="seller-billetera">Vendedor · Sin extensión</option></select>
+<select id="size" aria-label="Ancho"><option value="1440">Escritorio · 1440</option><option value="820">Tableta · 820</option><option value="360">Móvil · 360</option></select>
+<button id="next">Siguiente →</button></header><main><nav aria-label="Recorridos"><button data-page="guest-inicio"><img src="guest-inicio-1440.webp" alt=""><span>Portada</span></button><button data-page="admin-panel"><img src="admin-panel-1440.webp" alt=""><span>Administrador</span></button><button data-page="validator-panel"><img src="validator-panel-1440.webp" alt=""><span>Validador</span></button><button data-page="seller-panel"><img src="seller-panel-1440.webp" alt=""><span>Vendedor</span></button><button data-page="buyer-panel"><img src="buyer-panel-1440.webp" alt=""><span>Comprador</span></button></nav><h1 aria-live="polite"></h1><p>Capturas locales con datos ficticios · Los QR pertenecen a la prueba aislada. Pulsa la imagen para abrirla a tamaño real.</p>
+<a id="full"><img id="preview" alt=""></a></main>
+<script>
+const [screenList,widthList]=document.querySelectorAll("select");
+const picture=document.querySelector("#preview");
+const tabs=document.querySelectorAll("nav button");
+for(const button of tabs)button.onclick=()=>{screenList.value=button.dataset.page;display()};
+const owners={confirmacion:"admin",revision:"validator",expediente:"seller",detalle:"guest",acuerdo:"buyer",devolucion:"buyer"};
+function display(){
+ const key=screenList.value;
+ const owner=owners[key]||key.split("-")[0];
+ for(const tab of tabs)tab.setAttribute("aria-pressed",String(tab.dataset.page.startsWith(owner+"-")));
+ document.querySelector("h1").textContent=screenList.selectedOptions[0].text;
+ picture.alt=screenList.selectedOptions[0].text+" · "+widthList.value+" px";
+ document.querySelector("a").href=picture.src=screenList.value+"-"+widthList.value+".webp";
+ window.scrollTo(0,0);
+}
+document.onchange=display;
+document.querySelector("#next").onclick=()=>{screenList.selectedIndex=(screenList.selectedIndex+1)%screenList.length;display()};
+display();
+</script></html>

@@ -9,6 +9,9 @@ let chain;
 try {
   try { loadEnvFile(); } catch (error) { if (error.code !== "ENOENT") throw error; }
   const config = configuration();
+  if (config.chainId === 11155111 && process.env.PORT === "13007") {
+    config.uiOrigin = "http://127.0.0.1:13007";
+  }
   pool = makePool();
   chain = await createChain(pool, config);
   await chain.sync();

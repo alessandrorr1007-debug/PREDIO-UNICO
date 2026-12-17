@@ -22,3 +22,17 @@ summary{cursor:pointer;color:var(--emerald);font-weight:650;font-size:14px;paddi
 details dl{background:var(--soft);border-radius:12px;padding:14px;margin:8px 0}
 dd+dt{margin-top:12px}
 @media(max-width:760px){.passport-card{grid-template-columns:minmax(0,1fr)}.passport-card aside{padding:12px 20px 22px}.passport-card img{width:190px}.passport-info{padding:22px}.mast-inner{gap:6px}.brand{font-size:19px}.button{padding:8px}.passport .timeline{padding:18px}.timeline li{padding-left:17px}}
+
+:root{--ink:#122b40;--muted:#526679;--emerald:#00665e;--soft:#edf6f5;--line:#dbe3eb}
+body{background:#f4f7fa}
+.passport-card{background:white;border:1px solid var(--line);box-shadow:0 12px 36px #1026390d}
+.passport-info{background:linear-gradient(125deg,#102639,#164761);color:white}
+.passport-info .eyebrow{color:#99eed7}
+.passport h1,.passport h2{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.045em}
+.passport-card aside{color:var(--ink);background:white}
+.timeline li{border-color:#c0d7e1}
+.timeline li:before{box-shadow:0 0 0 5px #d9f4ee}
+.timeline details[open]{background:#edf6f5;border-radius:12px;padding:10px 16px}
+.timeline details[open] dl{padding:0}
+.timeline code{overflow-wrap:anywhere}
+@media(max-width:760px){.facts{gap:12px}.timeline .section-head{display:grid}}

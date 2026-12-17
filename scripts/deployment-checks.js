@@ -58,7 +58,7 @@ export async function requireLocal(connection) {
   assert.equal(BigInt(await connection.ethers.provider.send("eth_chainId", [])), localChain);
 }
 
-export async function verifyPair(ethers, nft, market, settings, bound, chainId = localChain) {
+export async function verifyPair(_ethers, nft, market, settings, bound, chainId = localChain) {
   const marketAddress = await market.getAddress();
   const nftAddress = await nft.getAddress();
   assert.equal(await market.nft(), nftAddress);

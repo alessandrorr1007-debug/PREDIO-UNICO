@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {commercialAccounts as users, temp, base} from "./commercial-fixtures.mjs";
 import {chromium} from "../../.cache/browser/node_modules/playwright-core/index.mjs";
-const users=JSON.parse(readFileSync(".cache/phase6/t020-native-accounts.json"));
 const browser=await chromium.launch({channel:"chrome",headless:true});
-const base="http://127.0.0.1:3000",dir="docs/evidencias/fase6/";
+const dir=temp?temp+"/shots/":"docs/evidencias/fase6/";
 const errors=[];
 try{
  for(const [i,user] of users.entries()){
@@ -31,7 +30,7 @@ try{
     await p.locator("main h1").waitFor();
     assert.equal(await p.locator("main .feedback.error").count(),0);
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),role+" "+key+" "+width);
-    if(key==="adquiridos")await p.getByText("NFT 4",{exact:true}).waitFor();
+    if(key==="adquiridos")await p.getByText(temp?"NFT 1":"NFT 4",{exact:true}).waitFor();
     if(key==="panel"&&[1366,390].includes(width)){
      await p.locator(".panorama").waitFor();
      await p.screenshot({path:dir+name+"-"+width+".png",fullPage:true,animations:"disabled"});

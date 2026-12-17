@@ -144,6 +144,20 @@ export function authRoutes(pool, secure) {
 
 export function accountAdmin(pool) {
   const router = Router();
+  router.post("/validators", auth, role("admin"), rateLimit(10, 60000), async (req, res) => {
+    requireThat(Object.keys(req.body).every(key => ["email", "password"].includes(key)),
+      400, "INVALID_FIELDS", "Solo se admiten correo y contraseña.");
+    const email = emailAddress(req.body.email);
+    const encoded = await passwordHash(req.body.password);
+    const id = randomUUID();
+    await transaction(pool, async db => {
+      const admin = await lockUser(db, req);
+      requireThat(admin.role === "admin", 403, "FORBIDDEN", "Rol sin permiso.");
+      await db.execute("INSERT INTO users(id,email,password_hash,role) VALUES(?,?,?,'validator')", [id,email,encoded]);
+      await audit(db, admin.id, "validator.create", id);
+    });
+    res.status(201).json({ id });
+  });
   router.get("/users", async (_req, res) => res.json(await rows(pool,
     "SELECT u.id,u.email,u.wallet," + effectiveRole + ",u.active FROM users u" + profileJoin + "ORDER BY u.created_at DESC LIMIT 100")));
   router.patch("/users/:id/status", async (req, res) => {

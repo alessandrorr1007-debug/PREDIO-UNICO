@@ -1,24 +1,26 @@
 import { loadEnvFile } from "node:process";
 import { audit, makePool, one } from "../backend/db.js";
-import { emailAddress } from "../backend/services/auth.js";
+import { randomUUID } from "node:crypto";
+import { emailAddress, passwordHash } from "../backend/services/auth.js";
 
 let pool;
 try {
   try { loadEnvFile(); } catch (error) { if (error.code !== "ENOENT") throw error; }
   const email = emailAddress(process.env.BOOTSTRAP_ADMIN_EMAIL);
+  const encoded = await passwordHash(process.env.BOOTSTRAP_ADMIN_PASSWORD);
+  const id = randomUUID();
   pool = makePool();
   const connection = await pool.getConnection();
   try {
     const result = await one(connection, "SELECT GET_LOCK('prediounico:bootstrap-admin', 10) AS acquired");
     if (result.acquired !== 1) throw new Error("Bootstrap ocupado.");
-    // Una sola cuenta inicial, creada previamente mediante registro.
+    // Una sola cuenta inicial, sin perfil comercial.
     await connection.beginTransaction();
     try {
       const existing = await one(connection, "SELECT id FROM users WHERE role='admin' LIMIT 1 FOR UPDATE");
-      const target = await one(connection, "SELECT id,active FROM users WHERE email=? FOR UPDATE", [email]);
-      if (existing || !target?.active) throw new Error("Cuenta no disponible para bootstrap.");
-      await connection.execute("UPDATE users SET role='admin' WHERE id=?", [target.id]);
-      await audit(connection, target.id, "admin.bootstrap", target.id);
+      if (existing) throw new Error("Ya existe un administrador.");
+      await connection.execute("INSERT INTO users(id,email,password_hash,role) VALUES(?,?,?,'admin')", [id,email,encoded]);
+      await audit(connection, id, "admin.bootstrap", id);
       await connection.commit();
     } catch (error) {
       await connection.rollback();

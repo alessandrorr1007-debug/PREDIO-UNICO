@@ -1,0 +1,155 @@
+:root{
+ --ink:#122b40;--dark:#102639;--line:#dbe3eb;--muted:#526679;--emerald:#00665e;
+ --soft:#e3f3ef;--radius:18px;--accent:#99eed7;
+ font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+ font-variant-numeric:tabular-nums
+}
+body{background:#f4f7fa;text-rendering:optimizeLegibility}
+body:not(.signed){background:#fcfcfa}
+h1,h2,h3,.signed h2{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.042em;line-height:1.12}
+h1{font-weight:680}h2{font-size:clamp(24px,3vw,34px)}
+button,input,select,textarea,.button{border-radius:11px}
+input,textarea,select{background:#fcfdff;border-color:#a2b3c1;min-height:48px}
+input:focus,textarea:focus,select:focus{background:white}
+:focus-visible{outline:3px solid #ce6300;outline-offset:4px}
+main>*{min-width:0}
+.brand-mark{background:#142e41;color:var(--accent);border-radius:50% 50% 50% 12%;width:39px;height:39px}
+.brand{font-size:24px;letter-spacing:-.055em}
+nav a{font-weight:600}
+.masthead{border-color:#e6eaef}
+/* Public navigation. The account sidebar and passport retain their own layout. */
+body:not(.signed) .mast-inner nav a{padding:11px 6px;line-height:22px}
+body:not(.signed) .mast-inner nav a:hover{color:var(--emerald)}
+@media(min-width:721px){
+ body:not(.signed) .mast-inner{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;padding-block:12px}
+ body:not(.signed) .brand{justify-self:start}
+ body:not(.signed) .mast-inner nav{order:0;gap:clamp(16px,3vw,42px)}
+ body:not(.signed) .access{justify-self:end;gap:8px}
+}
+@media(max-width:720px){
+ body:not(.signed) .menu-toggle{display:inline-flex}
+ body:not(.signed) .mast-inner nav,body:not(.signed) .access{display:none}
+ body:not(.signed) .open nav,body:not(.signed) .open .access{display:grid;grid-template-columns:1fr 1fr;order:3;width:100%;text-align:center}
+ body:not(.signed) .open .access{padding:4px 0 8px}
+}
+body:not(.signed) main{padding-top:26px}
+.hero{overflow:hidden;border-radius:24px;position:relative;isolation:isolate;background:#112c36;color:white;border:0;display:flex;min-height:clamp(480px,39vw,610px)}
+.hero-image{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#081f30e8,#10293796 42%,#10293705 80%),url('/ui/assets/andes.webp') center 56%/cover}
+.hero-image span,.land-cover span{background:#0c2338cd;color:#fff;font-size:11px;letter-spacing:.02em;border-radius:7px}
+.hero .row{margin-top:25px}
+.hero-image span{position:absolute;bottom:16px;right:16px;padding:6px 10px}
+.hero-content{align-self:center;padding:clamp(32px,5vw,78px);max-width:760px}
+.hero h1{font-size:clamp(54px,5.6vw,84px);font-weight:580;letter-spacing:-.055em;max-width:14ch;line-height:1.02}
+.hero em{font-family:Georgia,serif;font-weight:400;letter-spacing:-.055em;color:#fff3d9}
+.hero p:not(.eyebrow){color:#f1f6f8;max-width:42ch;font-size:clamp(16px,1.4vw,19px)}
+.hero .eyebrow,.panorama .eyebrow{display:flex;align-items:center;gap:12px;color:#c1f8eb;font-size:12px;letter-spacing:.15em}
+.eyebrow:before{content:"";display:inline-block;width:28px;height:2px;background:currentColor}
+.hero .button,.panorama .button,.signed nav a[aria-current=page]{color:#0e3141;background:var(--accent);border-color:transparent}
+.hero .button{padding:15px 23px}
+.hero .button.secondary{background:#10273980;color:white;border-color:#ffffff99}
+.hero .button:hover,.panorama .button:hover{color:#102639;background:white}
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;border-bottom:1px solid var(--line);border-radius:0;margin:0 0 34px;padding:23px 0}
+.trust span{display:flex;align-items:center;gap:9px;font-size:14px;justify-content:center;font-weight:600}
+.trust b,.tile{color:#00665e;background:#dff3ed}
+.trust b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%}
+.section-head{align-items:center}
+.land-cover{height:clamp(176px,16vw,240px)}
+.land-cover[data-photo="0"]{background-image:url('/ui/assets/andes.webp');background-position:72% 61%}
+.two .land-cover{height:clamp(215px,24vw,340px)}
+.land h3{font-size:23px}
+.card,.panel,.filters,.stats a{box-shadow:0 5px 20px #12324906;border-color:var(--line)}
+.card,.panel{min-width:0}
+.land-body{padding:22px}
+.land .metric{width:100%;font-size:24px;letter-spacing:-.04em}
+.land .row{gap:9px}
+.land .button{flex:1 1 auto}
+.land .button.secondary:first-of-type{color:white;background:var(--emerald)}
+.tag{border-radius:8px}
+.signed .masthead{background:linear-gradient(155deg,#142f44,#0b1c2c)}
+.signed .brand-mark{background:var(--accent);color:var(--ink)}
+.signed .brand>span:last-child{color:var(--accent)}
+.signed nav a,.signed .access .button{color:#e0ecf5}
+.signed .identity small{color:#abbfcf}
+.signed .panorama{position:relative;background:linear-gradient(95deg,#112b41fa,#133248d4 43%,#10294233),url('/ui/assets/andes.webp') center 58%/cover}
+.signed .panorama h1{font-size:clamp(35px,4vw,50px);font-weight:650;line-height:1.08}
+.signed .panorama p{margin-bottom:14px}
+.panorama:has(a[href="#admin"]),.panorama:has(a[href="#validador"]){background:linear-gradient(100deg,#102639,#193e54dd 42%,#122b401a),url('/ui/assets/valle.webp') center/cover}
+.signed .panel{margin-bottom:20px}
+.chart>div{display:grid;grid-template-columns:minmax(106px,25%) minmax(0,1fr) 3ch;gap:12px;align-items:center;margin-top:9px;font-size:14px}
+.chart strong{text-align:right}
+meter{width:100%;height:18px}
+meter::-webkit-meter-bar{background:#e6edf3;border:0}
+meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#05736e,#32ae98)}
+.wallet-label{display:inline-flex;align-items:center;gap:10px;font-size:21px;font-weight:700}
+.wallet-label:before{content:"";background:linear-gradient(120deg,#ec721c 50%,#aa4110 50%);clip-path:polygon(0 0,50% 25%,100% 0,86% 75%,50% 100%,14% 75%);width:30px;height:30px}
+[data-balance]:not(:empty){font-size:24px;font-weight:650;color:var(--emerald);overflow-wrap:anywhere}
+code{font-family:Consolas,monospace;overflow-wrap:anywhere;white-space:normal}
+.record{align-items:center;flex-wrap:wrap;gap:14px;padding:18px 0}
+.record p,.record .row,.record form{min-width:0}
+.record .row{gap:8px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+th,td{text-align:left;padding:13px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{background:#f0f5f9}
+dialog{border:0;box-shadow:0 24px 90px #10263955;padding:30px;border-radius:22px;max-width:min(90%,440px);color:var(--ink);overflow-wrap:anywhere}
+dialog::backdrop{background:#0b2038a8}
+.feedback{border-left:4px solid #037660;background:#dff6ed;color:#124a41}
+.feedback.pending{border-color:#b06608}
+.feedback.error{border-color:#bc4137}
+main>p.feedback.pending:before,main>p.feedback:not([id]):before{content:"";display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-right:10px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){
+ .button,.land,.stats a{transition:transform .18s,box-shadow .18s,background-color .18s}
+ .button:hover,.land:hover,.stats a:hover{transform:translateY(-2px);box-shadow:0 8px 22px #10263914}
+ main>section,dialog[open]{animation:appear .22s ease-out}
+ @keyframes appear{from{opacity:.3;transform:translateY(4px)}}
+}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+body:not(.signed) main:has([data-form="register"],[data-form="login"]) .page-head{background:linear-gradient(0deg,#102639f5,#132e4510),url('/ui/assets/andes.webp') 71% center/cover;min-height:560px}
+.form-panel{width:100%}
+.roles{min-width:0}
+.roles label:has(input:checked){background:#e4f8f1}
+.site-footer{background:var(--dark);color:white}
+.site-footer a,.site-footer p{color:#d1e2ef}
+@media(max-width:950px){
+ .trust span{justify-content:start}
+ .hero-content{max-width:610px}
+ .hero-image{background-position:65% center}
+ .section-head{flex-wrap:wrap}
+}
+@media(max-width:760px){
+ body:not(.signed) main:has([data-form="register"],[data-form="login"]) .page-head{min-height:185px}
+ .hero{border-radius:17px;min-height:510px;align-items:end}
+ .hero-content{align-self:end;padding:26px 20px}
+ .hero-image{background-image:linear-gradient(0deg,#091e32fa 2%,#0b2039c7 51%,#10263908 95%),url('/ui/assets/andes.webp');background-position:72% center}
+ .hero-image span{top:12px;bottom:auto;right:12px}
+ .hero h1{font-size:clamp(39px,9.5vw,54px)}
+ .hero .button{padding:13px 12px;flex:auto}
+ .hero .row{gap:8px}
+ .trust{grid-template-columns:1fr;gap:9px;padding:18px 4px}
+ .directory label,.record form,.record .row{width:100%}
+ .signed .panorama{background-position:65% center}
+ .record .button{flex:auto}
+ .roles label{padding:12px 8px}
+ .roles small{font-size:12px}
+ .section-head .button{flex-shrink:1}
+ .brand{font-size:21px}
+ .chart>div{font-size:13px;gap:6px}
+}
+
+main[tabindex="-1"]:focus{outline:none}
+.land-cover[data-photo="2"]{background-image:url('/ui/assets/costa.webp');background-position:center}
+.directory .record>p{flex:1 1 190px}
+.directory .record .button{font-size:13px}
+#account-filter{margin-top:5px}
+#feedback:not([hidden]){position:sticky;top:10px;z-index:1;box-shadow:0 6px 15px #12324913}
+@media(min-width:1050px){
+ main:has(.directory){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-content:start}
+ main:has(.directory)>*{grid-column:1/-1;margin:0}
+ main:has(.directory)>section:nth-of-type(-n+2){grid-column:auto}
+ main:has(.directory) h2{margin-bottom:16px}
+ main:has(.directory) .inline{display:grid}
+}
+@media(max-width:760px){
+ #feedback:not([hidden]){top:0}
+ .signed .panorama{background-image:linear-gradient(90deg,#102639f7,#10263990),url('/ui/assets/andes.webp')}
+}

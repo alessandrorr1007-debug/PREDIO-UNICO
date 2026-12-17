@@ -20,7 +20,7 @@ export function createApp({ pool, config, chain }) {
       "Cache-Control": "no-store", "X-Frame-Options": "DENY" });
     if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
       const origin = req.get("Origin");
-      requireThat(req.get("X-Predio-Request") === "1" && (!origin || origin === config.origin), 403,
+      requireThat(req.get("X-Predio-Request") === "1" && (!origin || origin === (config.uiOrigin ?? config.origin)), 403,
         "CSRF", "Solicitud sin protección de origen.");
     }
     next();
@@ -37,7 +37,7 @@ export function createApp({ pool, config, chain }) {
   installPassports(app, pool, config, chain);
   const api = express.Router();
   api.use(loadSession(pool));
-  api.use("/auth", authRoutes(pool, config.origin.startsWith("https:")));
+  api.use("/auth", authRoutes(pool, (config.uiOrigin ?? config.origin).startsWith("https:")));
   api.get("/me", auth, (req, res) => res.json(req.user));
   api.use("/wallet", walletRoutes(pool, config, chain));
   api.use("/properties", propertyRoutes(pool, config, chain));

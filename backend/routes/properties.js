@@ -326,27 +326,10 @@ export function reviewAdmin(pool, chain) {
       WHERE v.state IN ('review','approved') ORDER BY p.id LIMIT 100`);
     res.json(queue);
   });
-  router.get("/validators", async (req, res) => {
+  router.get("/validators", async (_req, res) => {
     const state = await chain.state(pool);
     const users = await rows(pool, "SELECT id,wallet,active FROM users WHERE role='validator' LIMIT 100");
     res.json(users.map((user) => ({ ...user, onChain: state.projection.validators[user.wallet] ?? null })));
-  });
-  router.patch("/validators/:id", async (req, res) => {
-    requireThat(typeof req.body.enabled === "boolean", 400, "INVALID_STATUS", "Estado inválido.");
-    await transaction(pool, async (db) => {
-      const admin = await lockUser(db, req);
-      requireThat(admin.role === "admin", 403, "FORBIDDEN", "Rol sin permiso.");
-      const user = await one(db, "SELECT id,active,role,wallet FROM users WHERE id=? FOR UPDATE", [req.params.id]);
-      requireThat(user && user.role !== "admin", 404, "NOT_FOUND", "Cuenta no disponible.");
-      if (req.body.enabled) {
-        const state = await chain.state(db, true);
-        requireThat(user.active && state.projection.validators[user.wallet]?.active,
-          409, "VALIDATOR_NOT_CONFIRMED", "Permiso de validador aún no confirmado.");
-      }
-      await db.execute("UPDATE users SET role=? WHERE id=?", [req.body.enabled ? "validator" : "user", user.id]);
-      await audit(db, admin.id, req.body.enabled ? "validator.enable" : "validator.disable", user.id);
-    });
-    res.sendStatus(204);
   });
   router.post("/reviews/:id/assignment", async (req, res) => {
     await transaction(pool, async (db) => {

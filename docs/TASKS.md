@@ -2,7 +2,7 @@
 
 **Versión 0.5 · 15 de diciembre de 2026 · Fase 8**
 
-**24 de 29 tareas completadas (82,8 %)**. Fase 8 en curso. T-023 y T-024 verificadas. T-025 pendiente. Quedan 5 tareas abiertas. Fase 9 sin iniciar. [Evidencias](EVIDENCES.md#fase-8-en-curso) · [Perfiles comerciales](PERFILES.md)
+**24 de 29 tareas completadas (82,8 %)**. Fase 8 en curso. T-023 y T-024 verificadas. T-025 pausada para revisión visual. Quedan 5 tareas abiertas. Fase 9 sin iniciar. [Evidencias](EVIDENCES.md#fase-8-en-curso) · [Perfiles comerciales](PERFILES.md)
 
 Se apoya en CONSTITUTION.md v0.2, SPECIFICATION.md v0.3 y PLAN.md v0.3, en el documento académico del Grupo 02, los ejercicios 000278309_JVL-main y BALLENITAWEB PARTE 8. Los ejemplos del profesor guían permisos, eventos, ERC-721 y separación entre proveedor RPC y firmante. Los nombres de scripts que se citan a continuación son contratos de verificación a crear en sus tareas. Los comandos son para ejecución futura.
 
@@ -354,7 +354,7 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 
 ### T-025 · Demostrar compraventa y devolución en Sepolia
 
-**Fase 8 · Prioridad obligatoria · Estado pendiente**
+**Fase 8 · Prioridad obligatoria · Pausada para [aprobación del rediseño](evidencias/rediseno.md)**
 
 - **Objetivo.** Demostrar compraventa y devolución en Sepolia.
 - **Descripción técnica.** Ejecutar registro, validación, emisión, oferta, solicitud, depósito, liquidación y retiro en un caso. En otro, depositar, vencer, cerrar y retirar devolución. Si se acorta el plazo para demostrar, ajustarlo para el acuerdo nuevo y restaurar el valor inicial después.
