@@ -96,6 +96,11 @@ function properties(data,listings,onlyListings) {
 
 function expediente(data, review) {
  const version=data.current_version;
+ const editable=!review&&data.state==="draft";
+ const mapBlock=`<section class="panel estate-panel"><h2>Delimitación del terreno</h2>`+
+ (editable?`<div class="estate-map" data-map="editor" data-id="${s(data.id)}" data-version="${version}" data-area="${h(data.area)}"></div>
+ <p class="row">${btn("Guardar delimitación","save-geometry",{id:data.id,version},"")}</p>`
+ :`<div class="estate-map" data-map="viewer" data-id="${s(data.id)}" data-area="${h(data.area)}"></div>`)+`</section>`;
  return head(data.title,`${data.zone} · ${data.area} m² · Versión ${version}`)+`<div class="grid two">
  <section class="panel">${tag(data.state)}<h2>Expediente</h2><p class="details">${h(data.summary)}</p>
  ${data.possible_alias?'<p class="feedback pending">Existe una posible coincidencia. La aprobación requiere una resolución motivada.</p>':""}
@@ -112,7 +117,7 @@ function expediente(data, review) {
  <section class="panel"><h2>Documentos privados</h2>${data.documents.length?data.documents.map((doc)=>`<div class="record"><a href="/api/v1/documents/${s(doc.id)}">Descargar PDF · versión ${h(doc.version)}</a><span>${Math.ceil(doc.bytes/1024)} KB</span></div>`).join(""):"<p>Sin PDF adjuntos.</p>"}
  ${!review&&data.state==="draft"?form("document",hidden("version",version)+field("document","PDF de hasta 10 MiB",'type="file" accept="application/pdf,.pdf" required'),"Cargar PDF",data.id)+
  `<p class="row">${btn("Enviar a revisión","submit-property",{id:data.id,version},"")}</p>`:""}
- <h3>Decisiones</h3>${data.decisions.length?data.decisions.map((item)=>`<div class="record"><p>${tag(item.decision)} · v${h(item.version)}<br>${h(item.reason)}</p></div>`).join(""):"<p>Sin decisiones registradas.</p>"}</section></div>`;
+ <h3>Decisiones</h3>${data.decisions.length?data.decisions.map((item)=>`<div class="record"><p>${tag(item.decision)} · v${h(item.version)}<br>${h(item.reason)}</p></div>`).join(""):"<p>Sin decisiones registradas.</p>"}</section></div>`+mapBlock;
 }
 
 function recentTransactions(receipts) {
@@ -149,6 +154,7 @@ function admins(accounts,validators,reviews,audit,sync) {
  const choices=validators.filter((item)=>item.active&&item.onChain?.active).map((item)=>`<option value="${h(item.id)}">${h(accounts.find((a)=>a.id===item.id)?.email||short(item.wallet))}</option>`).join("");
  return head("Administración","Gestiona cuentas, asignaciones y disponibilidad de la cadena.")+
  `<section class="panel"><h2>Sincronización</h2>${stale(sync.stale)}<p>Último bloque: ${h(sync.height??"Pendiente")}</p>${form("duration",field("hours","Plazo de nuevos acuerdos en horas",'type="number" min="1" max="168" value="24" required'),"Firmar cambio de plazo","",true)}</section>
+ <section class="panel estate-panel"><h2>Mapa general de terrenos</h2><p class="subtle">Supervisa la delimitación de los predios y los conflictos geográficos entre expedientes vigentes.</p><div class="estate-map" data-map="collection"></div></section>
  <section class="panel"><h2>Nuevo validador</h2>
  ${form("validator-create",field("email","Correo del validador",'type="email" required maxlength="254" autocomplete="off"')+field("password","Contraseña del validador",'type="password" required minlength="12" maxlength="128" autocomplete="new-password"'),"Crear validador")}
  </section><section class="panel directory"><div class="section-head"><h2>Cuentas</h2><label>Filtrar cuentas<input type="search" id="account-filter" placeholder="Correo o rol"></label></div>${accounts.map((item)=>`<div class="record"><p><strong>${h(item.email)}</strong><br>${h(labels[item.role])} · ${item.active?"Activa":"Suspendida"} · ${h(short(item.wallet))}</p>
@@ -189,7 +195,10 @@ export async function content({name,id},ctx) {
    <div class="land-body"><h2>Sobre el terreno</h2><p class="details">${h(item.summary)}</p><p>${h(item.area)} m² · NFT ${h(item.tokenId)}</p>${passport(item.tokenId)}</div></article>
    <section class="panel">${tag(item.state)}<h2>${money(item.priceWei)}</h2><p>Importe en ETH de prueba.</p>
    ${item.state==="available"&&!item.stale?(user?user.wallet?btn("Solicitar compra","request-buy",{id,revision:item.revision},""):link("Vincular billetera","billetera"):link("Ingresa para solicitar","ingresar","","")):""}
-   <p class="row">${link("Volver al catálogo","explorar")}</p></section></div>`;
+   <p class="row">${link("Volver al catálogo","explorar")}</p></section></div>`+
+   (item.geometry?`<section class="panel estate-panel"><h2>Ubicación y límites del terreno</h2>
+   <div class="estate-map" data-map="viewer" data-geometry='${h(JSON.stringify(item.geometry))}' data-area="${h(item.area)}"></div>
+   <p class="subtle">Superficie calculada sobre el polígono. Los límites son ilustrativos para la práctica académica.</p></section>`:"");
  }
  if (name==="ingresar"||name==="registro") return authentication(name==="registro");
  if(name==="panel")return dashboard(user,{tag,link,empty,stale});

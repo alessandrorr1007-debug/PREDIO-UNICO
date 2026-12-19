@@ -30,6 +30,8 @@ export function createApp({ pool, config, chain }) {
     app.use("/ui/" + directory, express.static(projectFile("frontend/" + directory), { index: false, redirect: false }));
   }
   app.get("/ui/vendor/ethers.js", (_req, res) => res.sendFile(projectFile("node_modules/ethers/dist/ethers.min.js")));
+  app.use("/ui/vendor/leaflet", express.static(projectFile("node_modules/leaflet/dist"), { index: false, redirect: false }));
+  app.get("/ui/vendor/turf.js", (_req, res) => res.sendFile(projectFile("node_modules/@turf/turf/turf.min.js")));
   app.get("/", (_req, res) => res.sendFile(projectFile("frontend/pages/index.html")));
   // All local users share loopback. Keep a ceiling before session lookup
   // and separate authenticated budgets using only server-verified IDs.

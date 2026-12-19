@@ -1,0 +1,65 @@
+/* Geolocalización de predios. Combina con los tokens de main.css (--ink, --line, --radius, etc.). */
+.estate-map {
+  height: 360px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--soft);
+  z-index: 0;
+}
+.estate-map .leaflet-container { font: inherit; }
+
+.estate-readout {
+  margin-top: 0.75rem;
+}
+.estate-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+.estate-metrics span {
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.9rem;
+}
+.estate-metrics span b { color: var(--emerald); }
+.estate-metrics .warn {
+  background: #fdf2e0;
+  border-color: #f0c97a;
+  color: #8a5a00;
+}
+.estate-metrics .ok {
+  background: var(--soft);
+  border-color: #9ccbab;
+  color: var(--emerald);
+}
+
+/* Barra de herramientas de dibujo sobre el mapa. */
+.estate-tools {
+  display: flex;
+  gap: 0.35rem;
+  background: var(--surface);
+  padding: 0.35rem;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.estate-tools button {
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 0.3rem 0.6rem;
+}
+.estate-tools button:hover { background: var(--soft); }
+
+@media (max-width: 600px) {
+  .estate-map { height: 280px; }
+}

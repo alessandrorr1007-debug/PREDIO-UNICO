@@ -5,6 +5,7 @@ import { refreshHistory, transact } from "./transactions.js";
 import { catalogPage } from "./catalog.js";
 import { watchAgreement } from "./deadline.js";
 import { btn, content, date, empty, land, link, operations, walletMarkup } from "./views.js";
+import { renderMaps, draftGeometry } from "./map.js";
 
 const main=document.querySelector("main");
 const nav=document.querySelector("#nav");
@@ -70,6 +71,7 @@ async function render({focus=false}={}) {
    if(ticket!==renderId)return;
    main.innerHTML='<p id="feedback" class="feedback" role="status" tabindex="-1" hidden></p>'+markup;
    if(page.name==="explorar")drawCatalog();
+   renderMaps(main);
    const clock=main.querySelector("[data-expiry]");
    if(clock)stopClock=watchAgreement(clock,page.id,()=>busy,()=>render());
    if(page.name==="billetera")paintBalance(main.querySelector("[data-balance]"),context.chain?.chainId,user);
@@ -160,6 +162,13 @@ async function processButton(action,d) {
    case "switch": return switchNetwork();
    case "wallet-link": await api("/wallet/link","POST",await walletProof("link"));return show("Billetera vinculada.");
    case "wallet-change-old": context.oldProof=await walletProof("change-old",user.wallet);return paintWallet();
+   case "save-geometry": {
+     const geometry=draftGeometry();
+     if(!geometry)throw new Error("Marca al menos tres esquinas en el mapa para delimitar el terreno.");
+     const result=await api(`/geometry/${id}`,"PUT",{version,geometry});
+     const extra=result.overlaps?.length?` Atención: se detectaron ${result.overlaps.length} superposición(es) con otros predios.`:"";
+     return show(`Delimitación guardada: ${Math.round(result.area)} m² y ${Math.round(result.perimeter)} m de perímetro.`+extra);
+   }
    case "submit-property": await api(`/properties/${id}/submit`,"POST",{version});return show("Expediente enviado a revisión.");
    case "revise": await api(`/properties/${id}/revise`,"POST",{version});return show("Nueva versión creada.");
    case "listing-close": await api(`/listings/${id}`,"DELETE",{revision:Number(d.revision)});return show("Publicación cerrada.");
