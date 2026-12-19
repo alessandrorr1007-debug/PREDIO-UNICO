@@ -10,7 +10,7 @@ import {appPermissions} from "./migrate.js";
 import mysql from "mysql2/promise";
 
 export const chainId=11155111;
-export const origin="https://prediounico-sepolia.alessandrorr1007.workers.dev";
+export const origin="http://127.0.0.1:13007";
 export const finalFile="deployments/sepolia.json";
 export const lockFile="storage/private/sepolia/deployment.lock";
 export const gasCaps=[28000000n,23000000n,250000n];
@@ -56,11 +56,7 @@ export async function isolation(env){
   assert(local.APPROVAL_SIGNER_PRIVATE_KEY!==env.APPROVAL_SIGNER_PRIVATE_KEY &&
     local.ACCEPTANCE_SIGNER_PRIVATE_KEY!==env.ACCEPTANCE_SIGNER_PRIVATE_KEY);
   assert.equal(JSON.parse(readFileSync(local.CHAIN_MANIFEST)).chainId,31337);
-  assert.equal(JSON.parse(readFileSync("worker/public.json")),null);
-  for(const path of ["/metadata/1","/api/v1/admin","/history/1","/qr/1","/.env"]){
-    const r=await fetch(origin+path,{redirect:"error",signal:AbortSignal.timeout(12000)});
-    assert(r.status===404 && r.headers.get("x-content-type-options")==="nosniff" && (await r.arrayBuffer()).byteLength===0);
-  }
+  assert(!existsSync(finalFile), "Ya existe un despliegue de Sepolia");
 }
 
 const reads=new Set(["eth_chainId","eth_blockNumber","eth_getBlockByNumber","eth_getCode",

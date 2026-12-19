@@ -1,4 +1,4 @@
-// Run explicitly against the two local servers. No Ethereum signing or writes.
+// Run explicitly against the local Sepolia server. No Ethereum signing or writes.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
@@ -7,6 +7,7 @@ import mysql from "mysql2/promise";
 import { databaseOptions } from "../../backend/db.js";
 
 const origin = "http://127.0.0.1:13007";
+const checkDevelopment = process.argv.includes("--check-hardhat");
 const local = "http://127.0.0.1:3000";
 const manifest = JSON.parse(readFileSync("deployments/sepolia.json", "utf8"));
 const rpc = new URL(parseEnv(readFileSync(".env", "utf8")).SEPOLIA_RPC_URL);
@@ -77,7 +78,7 @@ async function checkHistory() {
 async function check() {
   assert.equal(Number(await read("eth_chainId")), 11155111);
   assert.equal((await read("eth_getBlockByNumber", ["0x0", false])).hash, manifest.genesisHash);
-  assert.equal((await (await api(local, "chain/config")).json()).chainId, 31337);
+  if (checkDevelopment) assert.equal((await (await api(local, "chain/config")).json()).chainId, 31337);
   const config = await (await api(origin, "chain/config")).json();
   assert.equal(config.chainId, 11155111);
   const health = await (await api(origin, "health")).json();
@@ -100,7 +101,7 @@ async function check() {
   const cookie = response.headers.get("set-cookie").split(";")[0];
   try {
     assert(cookie.startsWith("predio_sepolia_session="));
-    assert.equal((await api(local, "me", cookie)).status, 401);
+    if (checkDevelopment) assert.equal((await api(local, "me", cookie)).status, 401);
     const account = await response.json();
     const info = await (await api(origin, "chain/wallet", cookie)).json();
     assert.equal(info.chainId, 11155111);

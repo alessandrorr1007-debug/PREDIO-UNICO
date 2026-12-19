@@ -32,4 +32,12 @@ En **Mi billetera**, el saldo se lee desde la dirección vinculada de la sesión
 
 La vinculación de identidad y los permisos del contrato son independientes. La interfaz exige la red y cuenta correctas en MetaMask antes de solicitar una operación. Los firmantes del backend permanecen vacíos hasta que se disponga de las autoridades del despliegue. Sin ellos no se generan nuevas autorizaciones de aprobación ni aceptación.
 
-Con ambos servidores activos, proporciona temporalmente `TEST_EMAIL` y `TEST_PASSWORD` desde un gestor local para una cuenta vinculada y ejecuta `node test/sepolia/wallet.mjs` una vez por rol. La prueba consulta RPC y MySQL, contrasta el saldo en el mismo bloque y verifica permisos, historial y separación de sesiones. Registra un inicio y cierre de sesión en la API. No envía transacciones.
+Con el servidor de Sepolia activo, proporciona temporalmente `TEST_EMAIL` y `TEST_PASSWORD` desde un gestor local para una cuenta vinculada y ejecuta `node scripts/sepolia/wallet.mjs` una vez por rol. La prueba consulta RPC y MySQL, contrasta el saldo en el mismo bloque y verifica permisos, historial y, si añades `--check-hardhat` con el servidor de desarrollo activo, la separación de sesiones. Registra un inicio y cierre de sesión en la API. No envía transacciones.
+
+Para revisar la pantalla de Chrome instala Playwright Core como se indica en el
+[README](../README.md). Con las mismas credenciales temporales, define además
+`TEST_ROLE` como `admin`, `validator`, `seller` o `buyer` y ejecuta
+`node scripts/sepolia/browser.mjs`. Comprueba el rol, la dirección de la sesión
+y el texto del saldo en Mi billetera. Solo permite solicitudes a la aplicación
+local. El servidor lee Sepolia. Esta prueba no acredita una firma de MetaMask.
+Retira las variables temporales al terminar.

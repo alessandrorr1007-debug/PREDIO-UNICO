@@ -21,16 +21,14 @@ export function route(path) {
   if (api) return route("/"+api[2]+"/"+api[1]);
 }
 
-export default {
-  async fetch(request, env) {
+export async function serve(request, readAsset) {
     const error = status => new Response(null,{status,headers});
     if (!["GET","HEAD"].includes(request.method)) return error(405);
     const url = new URL(request.url);
     const target = route(url.pathname);
     if (!target) return error(404);
     const [path,type] = target;
-    const asset = await env.ASSETS.fetch(new Request(new URL(path,url.origin),{method:request.method}));
+    const asset = await readAsset(new Request(new URL(path,url.origin),{method:request.method}));
     if (asset.status !== 200) return error(asset.status === 404 ? 404 : 503);
     return new Response(request.method==="HEAD"?null:asset.body,{headers:{...headers,"Content-Type":type}});
-  }
-};
+}

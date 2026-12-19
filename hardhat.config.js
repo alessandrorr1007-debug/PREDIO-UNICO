@@ -40,15 +40,6 @@ export default defineConfig({
       chainId: 31337,
       url: "http://127.0.0.1:8545",
     },
-    sepolia: {
-      type: "http",
-      chainType: "l1",
-      chainId: 11155111,
-      url: configVariable("SEPOLIA_RPC_URL"),
-      accounts: process.env.SEPOLIA_DEPLOYER_PRIVATE_KEY
-        ? [configVariable("SEPOLIA_DEPLOYER_PRIVATE_KEY")]
-        : [],
-    },
   },
   verify: {
     etherscan: { apiKey: configVariable("ETHERSCAN_API_KEY") },

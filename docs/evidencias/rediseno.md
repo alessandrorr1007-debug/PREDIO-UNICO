@@ -38,7 +38,7 @@ La galería actual contiene 35 vistas en tres tamaños. Los cinco accesos superi
 Usar MySQL de pruebas independiente y los parámetros privados TEST_MYSQL_PORT, TEST_MYSQL_PASSWORD y TEST_MYSQL_PUBLIC_KEY. Utilizar artefactos ya compilados. No cargar perfiles reales en la instancia de prueba.
 
 1. Ejecutar `node scripts/hardhat.js test mocha --no-compile` y `node --test test/api/*.test.js`.
-2. Ejecutar `node scripts/test-api.js` con las variables de MySQL de ensayo y `npm --prefix worker test`.
+2. Ejecutar `node scripts/test-api.js` con las variables de MySQL de ensayo y `npm run test:unit`.
 3. Ejecutar `node frontend/test/isolated.mjs` con PREDIO_VISUAL=1 para revisar las pantallas, las rutas de cada perfil, el teclado y los QR. Repetir en un proceso independiente con PREDIO_MOBILE=1 para comprobar el flujo táctil. Los dos procesos generan sus propias cuentas temporales.
 4. No publicar los directorios privados de pruebas, los correos reales, las contraseñas, los PDF, las firmas o los secretos RPC.
 
@@ -50,8 +50,8 @@ La base independiente no tiene usuarios de aplicación. No se creó ninguna cuen
 
 ## Preparación de MetaMask
 
-Hasta que el usuario apruebe el diseño, revisar solo las capturas. No se requiere conectar ni firmar nada para revisar. El entorno de Sepolia utiliza exclusivamente el servicio de aplicación en 127.0.0.1:13007 y MySQL en 127.0.0.1:33317. El origen HTTPS del Worker se reserva para los datos públicos. La interfaz y los retos de firma utilizan el origen local. La API contrasta hashes y aplica los eventos en orden. La lectura de Sepolia prepara hasta seis bloques en paralelo y cambia al proveedor de respaldo si falla el lote. El avance se guarda únicamente cuando se verifica el tramo completo.
+La configuración vigente se documenta en el [README](../../README.md). La revisión visual no requiere firmas.
 
 Después de aprobar la interfaz y cuando la API marque stale=false, proceder al alta interna del administrador. No registrarlo como comprador. Crear el validador desde el panel de administración y registrar únicamente al vendedor y al comprador en el formulario público. Al cambiar de rol, cerrar sesión y elegir la cuenta correspondiente en MetaMask. En Billetera seleccionar Conectar MetaMask y después Firmar y vincular. Leer el origen, la dirección, la red, el propósito link, el nonce y el vencimiento antes de firmar el mensaje de control. Una solicitud de envío de ETH o autorización de activos no corresponde a este paso.
 
-La primera operación en cadena será setValidator en PredioNFT desde la cuenta administradora. Requiere autorización separada. Una cuenta creada por el administrador no puede validar expedientes sin la autorización vigente y la asignación correspondiente. La suspensión local y la revocación en cadena son acciones distintas. Las dos operaciones de T-025, la publicación real en el Worker y la prueba externa de QR siguen pendientes.
+El alta de un validador requiere autorización del administrador actual del NFT. Ver [T-025](T025-preparacion.md).

@@ -42,9 +42,17 @@ try {
     assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
     await page.goto(root + "/#explorar");
     await page.getByRole("heading", { name: "Explora terrenos" }).waitFor();
-    await tabTo(page, "Ver terreno");
-    await page.keyboard.press("Enter");
-    await page.getByRole("heading", { name: "Sobre el terreno" }).waitFor();
+    const emptyCatalog = root === "http://127.0.0.1:13007" &&
+      (await (await page.request.get(root + "/api/v1/listings")).json()).listings.length === 0;
+    if (emptyCatalog) {
+      await page.locator("#results").getByText("Sin terrenos disponibles", { exact: true }).waitFor();
+      await tabTo(page, "Buscar terreno");
+      assert.equal(await page.evaluate(() => document.activeElement.name), "search");
+    } else {
+      await tabTo(page, "Ver terreno");
+      await page.keyboard.press("Enter");
+      await page.getByRole("heading", { name: "Sobre el terreno" }).waitFor();
+    }
     assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
     const colors = await page.evaluate(() => {
       const style = getComputedStyle(document.documentElement);
@@ -53,7 +61,7 @@ try {
     const textRatio = contrast(colors[0].slice(1), "f7f5ef");
     const buttonRatio = contrast(colors[1].slice(1), "ffffff");
     assert(textRatio >= 4.5 && buttonRatio >= 4.5);
-    console.log(`${width} px: teclado en acceso y detalle, foco visible y sin desborde. Contraste ${textRatio.toFixed(2)} y ${buttonRatio.toFixed(2)}.`);
+    console.log(`${width} px: teclado en acceso y ${emptyCatalog ? "catálogo vacío" : "detalle"}, foco visible y sin desborde. Contraste ${textRatio.toFixed(2)} y ${buttonRatio.toFixed(2)}.`);
     await page.close();
   }
 } finally {

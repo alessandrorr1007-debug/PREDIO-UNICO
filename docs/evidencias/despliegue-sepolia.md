@@ -55,9 +55,9 @@ En un perfil de navegador dedicado a ensayos, usa una billetera MetaMask de prue
 
 Solicita ETH de prueba en un [faucet de Ethereum Sepolia](https://ethereum.org/developers/docs/networks/#sepolia) para el inicializador y las cuatro cuentas de usuario. El comprador necesita cubrir depósitos y gas. Las dos autoridades de firma no necesitan gas para las firmas fuera de cadena. No pagues por ETH de prueba ni introduzcas una clave privada en un faucet.
 
-## 5. HTTPS estable
+## 5. Aplicación local
 
-El origen elegido es Cloudflare Workers. Consultar la [configuración del Worker](../../worker/README.md). No usar túneles de sesión ni direcciones de vista previa en el contrato. El [perfil Sepolia](#origen-https-de-producción) utiliza el dominio de producción del Worker. El perfil local permanece separado.
+La URI de metadatos del despliegue se conserva como evidencia histórica. Consultar el [README](../../README.md) para las rutas locales.
 
 ## 6. Comprobar sin firmar
 
@@ -110,29 +110,7 @@ Pruebas realizadas con claves efímeras mediante `node --test test/api/sepolia-c
 
 Los mensajes acreditan control de las cuatro direcciones en ese momento. No otorgan permisos en los contratos. Sin transacciones, gas ni almacenamiento de firmas o claves en el registro.
 
-## Origen HTTPS de producción
-
-El usuario comunicó el despliegue de [prediounico-sepolia](https://prediounico-sepolia.alessandrorr1007.workers.dev). Comprobación externa del 16 de diciembre de 2026 a las 10:03:17 de Lima (15:03:17 UTC). Se validó el certificado con el almacén de confianza del sistema, sin desactivar TLS. curl informó ssl_verify_result=0. Se consultaron directamente las rutas de producción sin seguir redirecciones.
-
-| Comprobación | Resultado |
-| --- | --- |
-| GET /, /metadata/1, /images/1, /qr/1, /history/1 | 404, sin cuerpo |
-| GET /pasaporte/11155111/0x1111111111111111111111111111111111111111/1 y los alias /api/v1/passports/1/qr e /history | 404, sin cuerpo |
-| GET /.env, /.env.sepolia, /public.json, /wrangler.jsonc, /backend/server.js | 404, sin cuerpo |
-| GET /api/v1/admin, /api/v1/auth, /api/v1/documents, /api/v1/health, /storage/private/ | 404, sin cuerpo |
-| HEAD y POST vacío a /metadata/1 | 404 y 405 respectivamente |
-
-Las 18 lecturas GET devolvieron Server cloudflare, Cache-Control no-store y X-Content-Type-Options nosniff. El estado corresponde a la copia vacía de worker/public.json. No se ha probado un NFT real con respuesta 200 en producción. Los resultados positivos con un token sintético corresponden al emulador anterior. Repetir en producción después de emitir y actualizar la [copia pública](../../worker/README.md). El Worker no da acceso a Express, MySQL ni RPC en las rutas ensayadas.
-
-Configuración exclusiva de .env.sepolia, ignorado por Git:
-
-- PUBLIC_BASE_URL=https://prediounico-sepolia.alessandrorr1007.workers.dev
-- SEPOLIA_METADATA_BASE_URI=https://prediounico-sepolia.alessandrorr1007.workers.dev/metadata/
-- APP_CHAIN_ID=11155111, PORT=13007, CHAIN_MANIFEST=deployments/sepolia.json
-
-El validador local lee .env y después aplica .env.sepolia. El perfil del servidor de Sepolia debe cargar .env.sepolia antes de los valores predeterminados de .env. El manifiesto público está pendiente. No se arrancó la API de Sepolia ni se modificó la aplicación local.
-
-## MySQL independiente verificado
+## MySQL independiente verificado (histórico)
 
 Antes de la preparación, los servicios locales de T-020 estaban detenidos. Se conservó un respaldo privado en frío de MySQL y de los archivos de persistencia, configuración y manifiestos locales. Tras la preparación se cotejaron por SHA-256 los 452 archivos de datos locales, t020-chain.json, server.env, recovered.json y localhost.json con el respaldo. Todos coincidieron. MySQL Sepolia usa una instancia independiente de MySQL 8.4.13, otro directorio de datos, solo loopback 127.0.0.1:33317, MySQL X desactivado, esquema predio_unico_sepolia. No se importaron usuarios, documentos, NFT ni proyecciones de Hardhat.
 

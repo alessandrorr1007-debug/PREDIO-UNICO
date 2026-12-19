@@ -5,14 +5,14 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import jsQR from "jsqr";
 import {PNG} from "pngjs";
-import {build} from "../build.js";
-import {validate} from "../validate.js";
-import {collect} from "../sync.js";
-import worker from "../src/index.js";
+import {build} from "./build.js";
+import {validate} from "./validate.js";
+import {collect} from "./sync.js";
+import {serve} from "./routes.js";
 
 const nft="0x"+"1".repeat(40),market="0x"+"2".repeat(40),chainId=11155111;
-const origin="https://prediounico-sepolia.fixture.workers.dev",api="http://127.0.0.1:13007";
-const manifest={chainId,contracts:{PredioNFT:{address:nft},PredioMarketplace:{address:market}},settings:{metadataBaseURI:origin+"/metadata/"}};
+const origin="http://127.0.0.1:13007",api=origin;
+const manifest={chainId,contracts:{PredioNFT:{address:nft},PredioMarketplace:{address:market}},settings:{metadataBaseURI:"https://historical.invalid/metadata/"}};
 const id=chainId+"/"+nft+"/1";
 const path="/pasaporte/"+id;
 function fixture(){
@@ -53,23 +53,23 @@ test("lista cerrada, textos sensibles, token duplicado y rutas manipuladas",asyn
   }
   const s=await read(fixture());s.tokens.push(s.tokens[0]);assert.throws(()=>validate(s));
 });
-test("deniega operaciones de escritura y rutas privadas sin tocar ASSETS",async()=>{
-  for(const route of ["/","/.env","/public.json","/wrangler.jsonc","/api/v1/admin","/api/v1/documents","/metadata/1.json",
+test("deniega operaciones de escritura y rutas privadas sin tocar los archivos",async()=>{
+  for(const route of ["/","/.env","/public.json","/package.json","/api/v1/admin","/api/v1/documents","/metadata/1.json",
     "/metadata/%2e%2e/x","/metadata/1%2fsecret","/storage/private/a.pdf","/pasaporte/31337/"+nft+"/1"]){
-    assert.equal((await worker.fetch(new Request(origin+route),{})).status,404);
+    assert.equal((await serve(new Request(origin+route),{})).status,404);
   }
-  assert.equal((await worker.fetch(new Request(origin+"/metadata/1",{method:"POST"}),{})).status,405);
+  assert.equal((await serve(new Request(origin+"/metadata/1",{method:"POST"}),{})).status,405);
 });
 test("metadatos, imagen, QR, ficha e historial corresponden al mismo token",async t=>{
   const dir=await mkdtemp(join(tmpdir(),"predio-assets-"));
   t.after(()=>rm(dir,{recursive:true,force:true}));
   await build(await read(fixture()),dir);
-  const env={ASSETS:{async fetch(req){
+  async function readAsset(req){
     assert(!req.headers.has("cookie"));
     try{return new Response(await readFile(join(dir,new URL(req.url).pathname)));}
     catch{return new Response(null,{status:404});}
-  }}};
-  const get=(p,method="GET")=>worker.fetch(new Request(origin+p,{method,headers:{cookie:"example"}}),env);
+  }
+  const get=(p,method="GET")=>serve(new Request(origin+p,{method,headers:{cookie:"example"}}),readAsset);
   const meta=await (await get("/metadata/1")).json();
   assert.equal(meta.external_url,origin+path);
   assert.equal(meta.image,origin+"/images/1");

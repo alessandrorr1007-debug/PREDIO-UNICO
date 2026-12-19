@@ -14,7 +14,7 @@ async function main(){
   if(live)assert(process.env.PREDIO_APPROVED_PLAN,"Sin autorización para emitir");
   assert(!existsSync(finalFile) && !existsSync(lockFile),"Revisar despliegue anterior");
   const cfg=configuration();
-  stage="aislamiento MySQL y Worker";
+  stage="aislamiento MySQL";
   await isolation(cfg.env);
   stage="lectura Alchemy, respaldo y Etherscan V2";
   const state=await inspect(cfg);

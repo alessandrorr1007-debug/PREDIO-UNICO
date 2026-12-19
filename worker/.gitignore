@@ -1,6 +1,0 @@
-.wrangler/
-.dev.vars*
-.env*
-dist/
-public.json.tmp
-node_modules/

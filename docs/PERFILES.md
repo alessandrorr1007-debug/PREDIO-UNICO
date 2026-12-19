@@ -13,7 +13,7 @@ El registro público solo crea cuentas comerciales. Las cuentas institucionales 
 
 ### Inicialización
 
-1. Seleccionar el entorno aislado y comprobar el host, puerto, esquema y usuario de aplicación. Sepolia utiliza 127.0.0.1, puerto 33317 y esquema predio_unico_sepolia. No usar la cuenta de migración.
+1. Seleccionar el entorno aislado y comprobar el host, puerto, esquema y usuario de aplicación. Sepolia utiliza 127.0.0.1, puerto 3306 y esquema predio_unico_sepolia. No usar la cuenta de migración.
 2. Proporcionar al proceso de inicialización `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` desde un entorno privado efímero. Usar una contraseña aleatoria única de 12 a 128 caracteres. No incluir el secreto en la línea de comandos, registros, archivos versionados o entorno del servidor.
 3. Para el perfil Sepolia ejecutar `node --env-file=.env.sepolia scripts/bootstrap-admin.js` sin variables DB heredadas de otro perfil. El procedimiento valida el correo, aplica scrypt con sal aleatoria y usa un bloqueo exclusivo y una transacción con auditoría. Si existe un administrador o el correo ya está registrado, no convierte la cuenta. Descartar las variables de inicialización al terminar.
 4. Iniciar sesión, comprobar la red y vincular la cuenta administrativa del manifiesto mediante la firma del reto. Un rol en la aplicación no concede autoridad sobre el contrato.

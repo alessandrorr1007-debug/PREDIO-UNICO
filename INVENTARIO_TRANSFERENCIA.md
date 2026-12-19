@@ -1,8 +1,8 @@
 # PredioÚnico · Inventario de transferencia
 
-Corte del 17 de diciembre de 2026. Rama `main`, base `e9e5032`, con 29 archivos modificados y ocho entradas nuevas en el estado resumido de Git antes de crear este documento. Una entrada es un directorio completo. El árbol de trabajo incluye el rediseño y la limpieza que aún no están publicados. El ZIP debe reflejar ese árbol.
+Corte histórico del 17 de diciembre de 2026. Para la instalación vigente consultar el [README](README.md).
 
-**Punto de relevo**. Abrir la raíz en VS Code con la cuenta propia de Codex. Leer [Constitución](docs/CONSTITUTION.md), [especificación](docs/SPECIFICATION.md), [plan](docs/PLAN.md), [tareas](docs/TASKS.md), [perfiles](docs/PERFILES.md) y [evidencias](docs/EVIDENCES.md). Mantener Sepolia en lectura. No hay permiso para reanudar T-025, desplegar, firmar, publicar, crear commits ni empezar la fase 9. Este inventario no cambia el estado del plan. Solo datos ficticios y ETH de prueba. El NFT carece de efecto registral inmobiliario.
+**Punto de relevo**. Trabajar en main. Usar Sepolia desde localhost y Hardhat solo en desarrollo. T-025 sigue pendiente de custodia y autorización. Consultar la [guía de pruebas](docs/evidencias/T025-preparacion.md).
 
 ## 1. Estado de las nueve fases
 
@@ -93,17 +93,17 @@ Corte del 17 de diciembre de 2026. Rama `main`, base `e9e5032`, con 29 archivos 
 |`deployments/`|Manifiestos de red y `abi/` compartidas.|
 |`scripts/`|Hardhat, exportación, aprovisionamiento, arranque, comprobaciones y operaciones de administración. Revisar el destino antes de ejecutar.|
 |`test/`|`contracts`, `integration`, `api` y `fixtures`.|
-|`worker/`|Proyecto npm independiente, `src/`, `test/`, entrada `public.json`, validación, sincronización, compilación y vista local.|
+|`passport-export/`|Exportación opcional de fichas, metadatos, historial y QR en el equipo local.|
 |`docs/`|Gobierno del proyecto, decisiones, evidencias y galería en `evidencias/rediseno/`.|
 |`storage/private/`, `.cache/`|Estado sensible local. `cache/`, `artifacts/`, `types/` y `node_modules/` son regenerables.|
 
-La interfaz consume la API local y usa Ethers con MetaMask para las operaciones del usuario. El servidor valida sesión, rol, billetera y expediente, emite autorizaciones firmadas y contrasta eventos con MySQL. El Worker sirve una copia pública revisada. El RPC no reconstruye cuentas web, documentos ni expedientes.
+La interfaz consume la API local y usa MetaMask para las operaciones personales. Express sirve los pasaportes desde MySQL en el mismo origen.
 
 ## 3. Versiones reproducibles
 
 - Node.js **24.14.1**, npm **11.11.0**, módulos ESM. Git, VS Code, PowerShell en Windows, MySQL 8.4 LTS (instalación utilizada 8.4.13 winx64), Chrome y extensión MetaMask para interacción manual. Sin Remix, React, Angular ni Docker.
 - Raíz `predio-unico` 0.1.0. Producción `@openzeppelin/contracts` 5.6.1, `ethers` 6.17.0, `express` 5.3.0, `multer` 2.5.0, `mysql2` 3.26.1, `qrcode` 1.5.4. Desarrollo `hardhat` 3.24.0, `@nomicfoundation/hardhat-toolbox-mocha-ethers` 4.0.0, `jsqr` 1.4.0 y `pngjs` 7.0.0.
-- Solidity 0.8.34, EVM Prague, optimizador 200 ejecuciones en ambos perfiles. Worker con `qrcode`, `jsqr` y `pngjs` en las mismas versiones, Wrangler 4.173.1, compatibilidad 2026-06-01. Ambos `package-lock.json` fijan las transitivas. Playwright Core 1.65.2 está fuera de los dos locks. Chrome, MetaMask y Codex no tienen versión fijada por npm.
+- Solidity 0.8.34, EVM Prague, optimizador 200 ejecuciones. Exportación con qrcode y validación con jsqr y pngjs.
 
 ## 4. Configuración privada
 
@@ -124,7 +124,7 @@ Los 33 nombres de `.env` coinciden con [.env.example](.env.example). No se certi
 |`SEPOLIA_BUYER_ADDRESS`|Cuenta pública del comprador en MetaMask. Cambiar para un actor nuevo antes de reservar o depositar.|
 |`SEPOLIA_METADATA_BASE_URI`|Copiar literalmente `PredioNFT.args[3]` del manifiesto, incluida la barra final.|
 |`SEPOLIA_ADMIN_DELAY`|Retardo inicial de transferencia administrativa, 3600 segundos según constructores. Consultar el vigente antes de una transferencia.|
-|`PUBLIC_BASE_URL`|Origen de enlaces públicos. Local `http://127.0.0.1:3000` o el origen HTTPS estable del Worker en Sepolia, sin ruta.|
+|`PUBLIC_BASE_URL`|Usar http://127.0.0.1:13007 en Sepolia y http://127.0.0.1:3000 en desarrollo.|
 |`DB_HOST`|Servidor MySQL. Usar `127.0.0.1` para el aprovisionador.|
 |`DB_PORT`|Puerto de la instancia propia según sección 5.|
 |`DB_NAME`|Esquema propio o copia autorizada del correspondiente a la red.|
@@ -153,8 +153,8 @@ Los 33 nombres de `.env` coinciden con [.env.example](.env.example). No se certi
 |---|---|
 |Nueva local|`127.0.0.1:3306`, `predio_unico`, `prediounico_app`, `prediounico_migrator` según plantilla.|
 |Histórica T-020|33316, `.cache/mysql-8.4.13/data-phase5`, perfil `.cache/phase6/server.env`. No restaurarla como instancia nueva.|
-|Sepolia|33317, `predio_unico_sepolia`, `predio_sep_app` y `predio_sep_mig`, `storage/private/mysql-sepolia/data`.|
-|Ensayos|Reservar otra instancia desechable, por ejemplo 33318. Fijar el puerto explícitamente porque varias pruebas usan 33316 por defecto.|
+|Sepolia|3306, predio_unico_sepolia, predio_sep_app y predio_sep_mig. Configuración privada en .env.sepolia.|
+|Ensayos|Usar credenciales de prueba y esquemas temporales con nombres aleatorios. Ver README.|
 
 En Windows instalar MySQL 8.4.13 y agregar `bin` al PATH. Ejemplo para una instancia nueva con directorio inexistente y padre protegido. Ejecutar desde raíz. La inicialización genera una contraseña temporal en el registro privado, que se cambia mediante el cliente interactivo. No compartir ese registro. En otra terminal tras iniciar el servidor usar `mysql --connect-expired-password -h 127.0.0.1 -P 3306 -u root -p` y establecer la contraseña con `ALTER USER USER() IDENTIFIED BY '<nueva contraseña única>'` sustituyendo el marcador en privado. Omitir la inicialización si MySQL Installer ya creó el servicio.
 
@@ -183,7 +183,6 @@ Comandos de referencia para la computadora receptora. Ejecutar en una copia limp
 node --version
 npm --version
 npm ci
-npm --prefix worker ci
 npm install --prefix .cache/browser --no-save playwright-core@1.65.2
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 npm run compile
@@ -195,7 +194,7 @@ Completar el perfil 31337, dejar vacío el material Sepolia, generar los dos fir
 ```powershell
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8545 -ContentType application/json -Body '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}'
 npm run hardhat -- run scripts/deploy.js --network localhost --build-profile production
-npm run start:local
+npm run start:hardhat
 ```
 
 El segundo comando despliega y vincula **solo en localhost**, verifica y reescribe `deployments/localhost.json` y las ABI en la copia. Revisar diferencias de ABI y conservar intacto el manifiesto Sepolia. `npm start` equivale al último comando. Abrir `http://127.0.0.1:3000`. Finalizar API y nodo con Ctrl+C. El nodo aleatorio de 20 cuentas pierde su estado al reiniciar. El manifiesto histórico no restaura una cadena. Regenerar despliegue, esquema y almacenamiento aislados como conjunto. Para probar con cuentas propias de MetaMask usar una billetera exclusiva de laboratorio, financiarla solo en 31337 y comprobar quién posee la administración local. El nodo no exporta automáticamente la cuenta administrativa a MetaMask. Para recorridos reproducibles sin claves originales preferir el ensayo aislado de la sección 10.
@@ -204,8 +203,7 @@ El segundo comando despliega y vincula **solo en localhost**, verifica y reescri
 
 - MetaMask en perfil de navegador propio. Mostrar redes de prueba y elegir Ethereum Sepolia 11155111 (0xaa36a7), ETH de prueba y [explorador](https://sepolia.etherscan.io/). Para laboratorio añadir RPC local 8545, 31337, ETH. Separar perfiles de navegador por actor. Verificar cuenta, red, origen, destino, método e importe antes de cualquier autorización futura. Desconectar sitios y cerrar sesión al cambiar actor.
 - Alchemy y PublicNode deben coincidir en cadena, bloque común, código y recibos. Etherscan V2 usa `chainid=11155111`. Revisar código verificado y eventos. No repetir la verificación de fuentes por cambiar de PC. No ejecutar scripts de generación, planificación o despliegue para comprobar un contrato existente.
-- Backend Sepolia preparado para `node --use-system-ca --env-file=.env.sepolia backend/server.js` en `http://127.0.0.1:13007`. Requiere perfil independiente y MySQL correspondiente. El arranque escribe proyecciones locales y expone la API operativa. No usar como comprobación pasiva.
-- Cloudflare Workers Builds requiere acceso delegado a la cuenta original, al Worker `prediounico-sepolia` y al repositorio si se mantiene la integración. Directorio `worker/`, Node 24, build `npm test && npm run build`, entrada `src/index.js`, assets `dist/` vía `ASSETS`. Mantener desactivadas las publicaciones de vista previa. La raíz responde 404 por diseño. `public.json` local contiene `null`. El contenido remoto no se consultó. No subir perfiles ni secretos. Ver [procedimiento](worker/README.md). Publicar en main puede activar una compilación pública.
+- Usar `npm start` para Sepolia en 127.0.0.1:13007 y MySQL local en 3306.
 
 ## 8. Siete cuentas y sustitución
 
@@ -233,25 +231,18 @@ No promover compradores a roles internos. El bootstrap rechaza un administrador 
 |PredioMarketplace|[0xa375826758F9562debcacEd1EC2521B145Ed166a](https://sepolia.etherscan.io/address/0xa375826758F9562debcacEd1EC2521B145Ed166a#code) · 12351603|[Creación](https://sepolia.etherscan.io/tx/0x3d1440088d416e2594f7b16f9786ea288d4151d728ce33bea9e3c49b1f1f759d)|
 |MarketplaceBound|12351606|[Enlace](https://sepolia.etherscan.io/tx/0x5565f491e2c91810c67e34d0302aeaa7f87cbf38b31374fc53e12091018c0cea)|
 
-Comparar génesis, hashes de bloque, recibos exitosos, hash keccak256 del código desplegado con `runtimeHash`, `marketplace()` del NFT y `nft()` del mercado. Conservar `deployments/abi/PredioNFT.json` y `deployments/abi/PredioMarketplace.json`. Si hay discrepancias detener el arranque. La URI fijada es `https://prediounico-sepolia.alessandrorr1007.workers.dev/metadata/`. Otra cuenta Workers con otro subdominio no sustituye ese origen. Para saldos de lectura `node --use-system-ca scripts/sepolia-balances.js` lee directamente `.env` y requiere las siete direcciones y ambos RPC. No extrapolar fondos históricos.
+Ejecutar `npm run test:sepolia` para contrastar el cursor, los contratos y las autoridades con dos RPC.
 
 ## 10. Comandos de pruebas
 
 Usar un laboratorio sin credenciales Sepolia. Las suites de contratos, integración, API completa y navegador aislado realizan operaciones **en cadenas locales efímeras**. No ejecutarlas bajo una prohibición de transacciones. La navegación simulada y las unitarias independientes pueden ejecutarse por separado.
 
 ```powershell
-node --test test/api/*.test.js
+npm run test:unit
 node frontend/test/navigation.mjs
-Push-Location worker
-npm test
-npm run build
-npm run check
-node verify-local.js
-npx wrangler versions upload --dry-run
-Pop-Location
 ```
 
-`check` ya incluye test, build y ensayo seco de Wrangler. Para el resto, preparar `.cache/mysql-8.4.13/.env.test` privado con `TEST_MYSQL_PORT`, `TEST_MYSQL_USER`, `TEST_MYSQL_PASSWORD` y `TEST_MYSQL_PUBLIC_KEY`. Usar una instancia vacía con capacidad de crear esquemas y usuarios. Definir también `$env:TEST_MYSQL_PUBLIC_KEY` en la sesión con la ruta absoluta del PEM de ensayo porque el lanzador API inyecta una ruta heredada. Compilar primero. Ejecutar secuencialmente.
+Para las pruebas de MySQL preparar el perfil de ensayo del README. Compilar primero. Ejecutar secuencialmente.
 
 ```powershell
 npm test
@@ -288,7 +279,7 @@ Según [auditoría del 17 de diciembre](docs/evidencias/limpieza-interfaz.md) y 
 3. Venta. Registrar predio ficticio, asignar y validar, emitir NFT al vendedor, publicar, solicitar como comprador y aceptar como vendedor. Comprobar términos y plazo. Depositar exactamente 0,050 SepoliaETH (50000000000000000 wei), liquidar antes del vencimiento, confirmar NFT del comprador, crédito del vendedor y retiro único.
 4. Devolución. Repetir con otro predio y NFT hasta la solicitud. Si se autoriza acortar, leer y registrar el plazo vigente (inicial 86400 s). `setDuration` es global, admite de 3600 a 604800 s. Solo cambiarlo si se pueden excluir otras aceptaciones, restaurarlo inmediatamente tras la aceptación o ante fallo y verificar `expiresAt` guardado. Si no se puede aislar, esperar el plazo normal. Depositar 0,075 SepoliaETH (75000000000000000 wei) antes de vencer. Tras alcanzar la hora de bloque ejecutar `expire`, comprobar crédito y retiro íntegro del comprador y titularidad del vendedor.
 5. Contrastar Alchemy, PublicNode y Etherscan con pasaportes, montos, direcciones, recibos, estados, titulares, comisiones y créditos. Conciliar pasivos y saldo del mercado sin fondos indebidos ni doble retiro. Mantener pruebas de reorganización en fixtures o local.
-6. Con autorización de publicación, desde `worker/` usar `npm run sync -- http://127.0.0.1:13007 1 2` sustituyendo los ejemplos por **todos** los IDs públicos reales. Revisar `public.json`, ejecutar `npm run check` y coordinar publicación autorizada de metadatos, SVG, QR, fichas e historiales. Validar ambos QR desde dispositivo y red externos y comprobar altura de la copia. Registrar `docs/evidencias/venta-sepolia.md` y `docs/evidencias/devolucion-sepolia.md`. Revisar CA-01 a CA-17 y CA-20 a CA-23 antes de cerrar. El cierre requiere aceptación humana.
+6. Contrastar localmente los pasaportes y el historial. Registrar la venta y la devolución según la [guía de T-025](docs/evidencias/T025-preparacion.md). El cierre requiere aceptación humana.
 
 ### Fase 9 · Sin iniciar
 
@@ -301,15 +292,15 @@ Según [auditoría del 17 de diciembre](docs/evidencias/limpieza-interfaz.md) y 
 
 Crear después de revisión, desde una lista permitida del árbol actual. `git ls-files --cached --others --exclude-standard` sirve de punto de partida. Revisar manualmente contenido y metadatos. `git archive HEAD` perdería cambios y archivos nuevos. No comprimir la raíz indiscriminadamente.
 
-**Incluir** este documento, `.env.example`, `.gitignore`, `.npmrc` revisado, `hardhat.config.js`, ambos pares package y lock, fuentes de backend, contracts, database/migrations, deployments con ABI y manifiestos, frontend con recursos y tests, scripts, test con fixtures y docs con evidencias saneadas. Del Worker incluir `.gitignore`, README, configuración Wrangler, `src`, `test`, scripts JS y `public.json` revisado. Conservar el manifiesto local solo como referencia.
+**Incluir** únicamente los archivos controlados por Git y revisados. Conservar el manifiesto de Sepolia.
 
 Al corte previo había 132 archivos sin seguimiento, 125 en `docs/evidencias/rediseno/` y los otros siete en `docs/evidencias/limpieza-interfaz.md`, `docs/evidencias/rediseno.md`, `frontend/assets/andes.webp`, `frontend/assets/costa.webp`, `frontend/css/estate.css`, `frontend/test/commercial-fixtures.mjs` y `frontend/test/navigation.mjs`. Revisar capturas, nombres y vínculos antes de entregar.
 
-**Excluir** `.git/`, todo `.env*` excepto `.env.example`, `*.env`, claves y certificados, semillas, credenciales, tokens, perfiles de navegador, sesiones de Codex, material de firma, `storage/private/`, datadirs, respaldos, volcados, documentos privados, PDF, logs, `.cache/`, `cache/`, `artifacts/`, `types/`, `coverage/`, `node_modules/` a cualquier nivel, `worker/.wrangler/` y `dist/`. No excluir los SQL de migración. Verificar contenido tras extraer en carpeta vacía y comunicar SHA-256 del ZIP por canal separado. No se generó el ZIP.
+**Excluir** configuraciones privadas, datos de usuarios, claves, credenciales, dependencias instaladas y archivos locales generados.
 
 ## 14. Dependencias de la máquina original
 
 - `D:\a UPAO\PREDIO UNICO` aparece como restricción documental en Constitución, especificación, plan y tareas. Acordar el cambio de raíz con el responsable. Los comandos asumen la raíz como directorio actual. El ZIP no incluye historial Git ni acceso a [GitHub](https://github.com/alessandrorr1007-debug/PREDIO-UNICO). Solicitar invitación individual y evitar sobrescribir la copia con un checkout anterior.
 - `scripts/start-t020.ps1` requiere Windows, `node.exe`, `storage/private/t020-chain.json`, `.cache/phase6/server.env`, `.cache/phase6/recovered.json` y datadir anterior. `scripts/start-sepolia-mysql.ps1` espera `.cache/mysql-8.4.13/mysql-8.4.13-winx64` y `storage/private/mysql-sepolia/data/mysql.ibd`. Ambos son reinicios de instalaciones existentes.
 - Rehacer rutas de manifiesto, almacenamiento y PEM, revisar puertos, PATH y certificados del sistema. `.npmrc` apunta a `./.cache/npm`. Las pruebas importan `.cache/browser/node_modules/playwright-core/index.mjs` y buscan Chrome instalado. No trasladar cachés, certificados de confianza ni credenciales del equipo original.
-- La cuenta Workers, la integración con GitHub y las autoridades de firma son dependencias de custodia, independientes del equipo. Confirmar acceso delegado antes de considerar operativa la transferencia pública. El inventario se elaboró por lectura de archivos y Git, sin iniciar servicios, ejecutar pruebas, consultar cuentas ni modificar el estado de las redes.
+- Coordinar con los custodios de las autoridades existentes.

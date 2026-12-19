@@ -425,17 +425,9 @@ Las imágenes muestran el enlace a los metadatos ERC-721. Su contenido se verifi
 
 15 de diciembre de 2026. [Lecturas de los dos proveedores y procedimiento de comprobación](evidencias/despliegue-sepolia.md#financiación-verificada--15-de-diciembre-de-2026). Alchemy y PublicNode coincidieron en 0,4275 SepoliaETH en el bloque 12346813. Todas las cuentas cubren el escenario previsto. El [control manual en MetaMask](evidencias/despliegue-sepolia.md#control-manual-verificado) se completó en orden, 4/4. Quedan pendientes el origen permanente, el esquema aislado y el despliegue verificado. Sin transferencias ni despliegues. Avance sin cambio, 23/29.
 
-### T-024 · Preparación de Cloudflare Workers
+### T-024 · Entorno local
 
-16 de diciembre de 2026. [Configuración y actualización de prediounico-sepolia](../worker/README.md). Se ejecutaron npm ci y npm run check desde worker. Pasaron 5/5 pruebas de exportación, reorganización, validación, rutas, contenido y QR. Pasaron además 3/3 pruebas de configuración y control de cuentas. npm audit informó cero vulnerabilidades.
-
-Wrangler 4.173.1 validó deploy y versions upload con --dry-run. Solo se enlazó ASSETS y el paquete inicial contiene 404.html sin tokens. Con node verify-local.js el emulador sirvió cinco rutas públicas de ensayo con 200 y rechazó con 404 un token inexistente, /.env, /api/v1/admin y /public.json. Se cerró el emulador. Los datos sintéticos quedaron fuera del paquete. La revisión con Gitleaks no detectó secretos.
-
-Quedan pendientes conectar Workers Builds y autorizar la primera publicación. No se creó un origen HTTPS ni una versión remota. No se desplegaron contratos. T-024 continúa abierta.
-
-### T-024 · Worker de producción y MySQL independiente
-
-16 de diciembre de 2026. [Evidencias de HTTPS, rutas y esquema](evidencias/despliegue-sepolia.md#origen-https-de-producción). Se confirmó el origen del Worker comunicado por el usuario, con catálogo aún vacío. Las rutas privadas ensayadas respondieron 404 sin contenido. El perfil Sepolia está separado de Hardhat. MySQL 8.4.13 en 127.0.0.1:33317 superó las cinco migraciones, el reinicio y la revisión de permisos. No se desplegaron contratos ni se inició la Fase 9. T-024 en curso, 23/29 tareas cerradas.
+El servicio HTTPS externo fue retirado. La [configuración vigente](../README.md) usa MySQL local y el servidor de integración en el puerto 13007.
 
 ### T-024 · Simulación validada en dos RPC
 

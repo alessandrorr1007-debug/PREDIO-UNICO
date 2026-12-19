@@ -42,9 +42,8 @@ export function issues(env) {
   if (!env.ETHERSCAN_API_KEY?.trim()) errors.push("ETHERSCAN_API_KEY");
   if (env.SEPOLIA_ADMIN_DELAY !== "3600") errors.push("SEPOLIA_ADMIN_DELAY");
   try {
-    const {origin,hostname,protocol} = new URL(env.PUBLIC_BASE_URL);
-    if (protocol !== "https:" || !hostname.includes(".") || /(^|\.)(example|local|localhost|test|invalid|trycloudflare\.com|lhr\.life|example\.com)$|^\d+\.\d+\.\d+\.\d+$/i.test(hostname)
-      || origin !== env.PUBLIC_BASE_URL || ![origin+"/metadata/",origin+"/api/v1/metadata/"].includes(env.SEPOLIA_METADATA_BASE_URI)) throw new Error();
+    if (env.PUBLIC_BASE_URL !== "http://127.0.0.1:13007" ||
+      env.SEPOLIA_METADATA_BASE_URI !== env.PUBLIC_BASE_URL+"/metadata/") throw new Error();
   } catch { errors.push("PUBLIC_BASE_URL / SEPOLIA_METADATA_BASE_URI"); }
   return errors;
 }

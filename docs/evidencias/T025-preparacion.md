@@ -10,7 +10,7 @@ validador, activo en época 1. El propuesto está inactivo en época 0.
 ## Repetir el control antes de abrir expedientes
 
 Desde la raíz, con Node 24, dependencias instaladas y el sincronizador de
-integración actualizado, ejecutar `node test/sepolia/authorities.mjs`.
+integración actualizado, ejecutar `node scripts/sepolia/authorities.mjs`.
 Lee las cuatro direcciones y ambos RPC de `.env`, y el acceso local a
 `predio_unico_sepolia` de `.env.sepolia`. Solo usa SELECT y consultas RPC.
 Guardar la salida fuera de Git porque relaciona usuarios con direcciones.
@@ -40,7 +40,7 @@ lectura y la concordancia de las fuentes. Revisar además los siguientes requisi
    No se admite un segundo administrador mediante `grantRole`.
 5. Comprobar saldo para gas de cada participante. El comprador necesita
    0,125 SepoliaETH más gas para ambos depósitos. En el corte faltaban
-   0,070 más gas. Registrar saldos, créditos y acuerdos abiertos iniciales.
+   0,070 más gas. Al bloque 12 366 205 se verificó saldo suficiente para ambos depósitos. Registrar saldos, créditos y acuerdos abiertos iniciales.
 6. Requerir aprobación de interfaces, reanudación y operaciones del titular.
    Detenerse ante divergencias, firmas caducadas, permisos ausentes o un recibo
    incierto. Buscar el hash y reconciliar antes de repetir cualquier acción.
@@ -71,5 +71,4 @@ saldo del contrato sin atribuir operaciones de terceros a la prueba.
 
 Registrar resultados reales en `venta-sepolia.md` y `devolucion-sepolia.md`
 solo tras ejecutar cada escenario. Quedan pendientes la revisión de criterios
-CA-01 a CA-17 y CA-20 a CA-23 y la aceptación humana. La publicación de
-metadatos y las verificaciones externas de QR requieren autorización aparte.
+CA-01 a CA-17 y CA-20 a CA-23 y la aceptación humana. Verificar los QR en el equipo local. El origen externo histórico ya no está operativo.

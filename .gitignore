@@ -1,3 +1,8 @@
+/passport-export/public.json*
+/graphify-out/
+.wrangler/
+.dev.vars*
+
 # Dependencias y resultados de herramientas
 node_modules/
 .cache/

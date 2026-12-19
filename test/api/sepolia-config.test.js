@@ -16,7 +16,7 @@ test("Sepolia genera pares solo en campos vacíos y conserva el resto de la plan
 test("Sepolia comprueba firmas, roles, origen y red antes de usar servicios",()=>{
   const env=parseEnv(generate(template));
   for (const role of ["ADMIN","VALIDATOR","SELLER","BUYER"]) env["SEPOLIA_"+role+"_ADDRESS"]=Wallet.createRandom().address;
-  Object.assign(env,{PUBLIC_BASE_URL:"https://nft.universidad.edu.pe",SEPOLIA_METADATA_BASE_URI:"https://nft.universidad.edu.pe/metadata/",
+  Object.assign(env,{PUBLIC_BASE_URL:"http://127.0.0.1:13007",SEPOLIA_METADATA_BASE_URI:"http://127.0.0.1:13007/metadata/",
     SEPOLIA_RPC_URL:"https://eth-sepolia.g.alchemy.com/v2/fixture",ETHERSCAN_API_KEY:"fixture"});
   assert.deepEqual(issues(env),[]);
   for (const changes of [

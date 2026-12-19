@@ -14,18 +14,24 @@ try {
     const local = parseEnv(readFileSync(".env", "utf8"));
     const env = process.env;
     if (env.APP_CHAIN_ID !== "11155111" || env.PORT !== "13007" ||
+        env.DB_HOST !== "127.0.0.1" || env.DB_PORT !== "3306" ||
+        env.PUBLIC_BASE_URL !== "http://127.0.0.1:13007" ||
         env.DB_NAME !== "predio_unico_sepolia" || env.DB_USER === local.DB_USER ||
         env.CHAIN_MANIFEST !== "deployments/sepolia.json" || !env.PRIVATE_STORAGE_DIR ||
         env.PRIVATE_STORAGE_DIR === local.PRIVATE_STORAGE_DIR) throw new Error("Perfil incompatible.");
     env.SEPOLIA_RPC_URL = local.SEPOLIA_RPC_URL;
     env.SEPOLIA_RPC_FALLBACK_URL = local.SEPOLIA_RPC_FALLBACK_URL || "";
-    if (!local.SEPOLIA_RPC_URL || /mainnet/i.test(new URL(local.SEPOLIA_RPC_URL).hostname)) {
-      throw new Error("Se requiere un RPC de Sepolia.");
+    for (const url of [env.SEPOLIA_RPC_URL, env.SEPOLIA_RPC_FALLBACK_URL || env.SEPOLIA_RPC_URL]) {
+      const endpoint = new URL(url);
+      if (endpoint.protocol !== "https:" || /mainnet/i.test(endpoint.hostname) || !/sepolia/i.test(endpoint.hostname)) {
+        throw new Error("Se requiere un RPC HTTPS de Sepolia.");
+      }
     }
   } else {
     try { loadEnvFile(); } catch (error) { if (error.code !== "ENOENT") throw error; }
   }
   const config = configuration();
+  if (!process.argv.includes("--sepolia") && config.chainId !== 31337) throw new Error("Perfil incorrecto.");
   if (config.chainId === 11155111 && process.env.PORT === "13007") {
     config.uiOrigin = "http://127.0.0.1:13007";
   }
