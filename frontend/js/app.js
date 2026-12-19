@@ -136,7 +136,7 @@ async function processForm(action,id,values,data) {
      const items=keys.map((it)=>({item:it,checked:values["chk_"+it]==="on",note:values["note_"+it]||""}));
      await api(`/review/${s(id)}/checklist`,"PUT",{items,version});return show("Lista de verificación guardada.");
    }
-   case "doc-observe": await api(`/review/${s(id)}/documents/${s(values.doc)}`,"POST",{decision:"observado",reason:values.reason});return show("Documento observado.");
+   case "doc-observe": await api(`/review/${s(id)}/documents/${s(values.doc)}`,"POST",{decision:"observado",reason:values.reason,version});return show("Documento observado.");
    case "listing-publish": await api("/listings","POST",{tokenId:values.tokenId,priceWei:wei(values.price)});return show("Terreno publicado.");
    case "listing-edit": await api(`/listings/${s(id)}`,"PATCH",{revision:Number(values.revision),priceWei:wei(values.price)});return show("Precio actualizado.");
    case "validator-create":
@@ -177,7 +177,7 @@ async function processButton(action,d) {
    }
    case "submit-property": await api(`/properties/${id}/submit`,"POST",{version});return show("Expediente enviado a revisión.");
    case "revise": await api(`/properties/${id}/revise`,"POST",{version});return show("Nueva versión creada.");
-   case "doc-accept": await api(`/review/${id}/documents/${s(d.doc)}`,"POST",{decision:"aceptado"});return show("Documento aceptado.");
+   case "doc-accept": await api(`/review/${id}/documents/${s(d.doc)}`,"POST",{decision:"aceptado",version});return show("Documento aceptado.");
    case "listing-close": await api(`/listings/${id}`,"DELETE",{revision:Number(d.revision)});return show("Publicación cerrada.");
    case "request-buy": await api(`/listings/${id}/requests`,"POST",{revision:Number(d.revision)});return show("Solicitud enviada.","mis-compras");
    case "request-withdraw":
