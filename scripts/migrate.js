@@ -8,6 +8,7 @@ import { databaseOptions, one } from "../backend/db.js";
 
 const directory = new URL("../database/migrations/", import.meta.url);
 export const appPermissions = {
+  review_checklist: "SELECT, INSERT, UPDATE",
   document_reviews: "SELECT, INSERT",
   commercial_profiles: "SELECT, INSERT",
   users: "SELECT, INSERT, UPDATE", sessions: "SELECT, INSERT, DELETE", challenges: "SELECT, INSERT, UPDATE",

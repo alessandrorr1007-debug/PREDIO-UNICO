@@ -289,9 +289,26 @@ test("expedientes, PDF privado, subsanación, aprobación firmada y emisión rea
   for (const kind of ["titulo","plano","memoria","identidad","colindancias"]) {
     await api("POST", `/properties/${property.id}/documents`, document("%PDF-1.7\n" + kind + "\n%%EOF", 2, kind), seller, 201);
   }
+  const geometry = { type: "Polygon", coordinates: [[[-79,-8],[-79,-8.001],[-79.001,-8.001],[-79,-8]]] };
+  await api("PUT", `/geometry/${property.id}`, { version: 2, geometry }, seller);
   await api("POST", `/properties/${property.id}/submit`, { version: 2 }, seller);
   await api("POST", `/admin/reviews/${property.id}/assignment`, { validatorId: validator.id, version: 2 }, admin, 204);
-  await api("POST", `/review/${property.id}/decision`, { version: 2, decision: "approved", reason: "Reglas académicas satisfechas." }, validator);
+  const route = `/review/${property.id}`;
+  const approve = { version: 2, decision: "approved", reason: "Verificado" };
+  await api("GET", route + "/checklist", null, seller, 403);
+  const items = (await api("GET", route + "/checklist", null, validator)).data.items;
+  assert.equal((await api("POST", route + "/decision", approve, validator, 409)).data.error.code, "CHECKLIST_INCOMPLETE");
+  await api("PUT", route + "/checklist", { version: 2, items: items.map(entry => ({ ...entry, checked: true })) }, validator);
+  await api("POST", route + "/decision", approve, validator, 409);
+  const docs = (await api("GET", `/properties/${property.id}`, null, validator)).data.documents;
+  assert.equal(docs.find(d => d.kind === "titulo").decision, "subsanado");
+  for (const d of docs) await api("POST", route + "/documents/" + d.id, { version: 2, decision: "aceptado" }, validator, 204);
+  const otherProperty = (await api("POST", "/properties", card("REG-00000002", "Otro sector"), seller, 201)).data;
+  await api("PUT", `/geometry/${otherProperty.id}`, { version: 1, geometry }, seller);
+  for (const d of docs) await api("POST", `/properties/${otherProperty.id}/documents`, document(undefined, 1, d.kind), seller, 201);
+  await api("POST", `/properties/${otherProperty.id}/submit`, { version: 1 }, seller);
+  assert.equal((await api("POST", route + "/decision", approve, validator, 409)).data.error.code, "GEO_OVERLAP_UNRESOLVED");
+  await api("POST", `/review/${property.id}/decision`, { geoResolutions: { [otherProperty.id]: "Deslinde académico comprobado" }, version: 2, decision: "approved", reason: "Reglas académicas satisfechas." }, validator);
   const { terms, signature } = (await api("POST", `/review/${property.id}/approval-permit`, { version: 2 }, validator)).data;
   await send(nft.connect(validator.wallet).approveProperty(terms.propertyKey, terms.versionRef, terms.recipient,
     terms.epoch, terms.sigExpiry, terms.nonce, signature));

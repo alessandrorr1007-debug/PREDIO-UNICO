@@ -7,11 +7,14 @@ import { audit, one, rows, transaction } from "../db.js";
 import { buffer, hex, opaque, requireThat, text, version } from "../http.js";
 import { auth, lockUser, role } from "../services/auth.js";
 
+import { findOverlaps, geometryHash, normalizePolygon } from "../services/geometry.js";
+
+const checklistItems = ["documental", "geografica", "identidad", "colindancias"];
 const lookup = `SELECT p.id,p.owner_id,p.property_key,p.current_version,v.version_ref,v.state,v.validator_id,
- v.recipient,v.title,v.summary,v.area,v.zone,v.possible_alias FROM properties p JOIN property_versions v
+ v.recipient,v.title,v.summary,v.area,v.zone,v.possible_alias,v.geometry,v.geometry_hash,v.area_calc FROM properties p JOIN property_versions v
  ON v.property_id=p.id AND v.version=p.current_version`;
 const kinds = ["titulo", "plano", "memoria", "identidad", "colindancias"];
-const documentQuery = `SELECT d.id,d.version,d.bytes,d.kind,LOWER(HEX(d.sha256)) sha256,r.decision,r.reason
+const documentQuery = `SELECT d.id,d.version,d.bytes,d.kind,LOWER(HEX(d.sha256)) sha256,r.actor,r.decision,r.reason
  FROM property_documents d LEFT JOIN document_reviews r ON r.id=(
  SELECT MAX(id) FROM document_reviews WHERE document_id=d.id) WHERE d.property_id=?`;
 const limit = 10 * 1024 * 1024;
@@ -69,7 +72,7 @@ function checkVersion(property, expected) {
 }
 
 function view(property) {
-  const { property_key, version_ref, owner_id, validator_id, ...data } = property;
+  const { property_key, version_ref, geometry_hash, owner_id, validator_id, ...data } = property;
   return data;
 }
 
@@ -141,7 +144,7 @@ export function propertyRoutes(pool, config, chain) {
       approval.versionRef === hex(property.version_ref) && approval.recipient === property.recipient);
     res.json({ ...view(property), approvedOnChain, tokenId: state.projection.properties[key] ?? null,
       stale: !state.fresh || !state.recent,
-      documents: isOwner ? documents : documents.filter((doc) => doc.version === property.current_version), decisions });
+      documents: documents.filter(doc => isOwner || doc.version === property.current_version).map(({ actor, ...doc }) => doc), decisions });
   });
 
   router.patch("/:id/draft", async (req, res) => {
@@ -273,11 +276,40 @@ async function activeReview(db, chain, req) {
   const state = await chain.state(db, true);
   const property = await current(db, req.params.id, true);
   reviewer(property, actor);
-  checkVersion(property, req.body.version);
+  if (req.method !== "GET") checkVersion(property, req.body.version);
   requireThat(state.fresh && state.recent && state.projection.validators[actor.wallet]?.active,
     403, "REVIEW_UNAVAILABLE", "Validador sin vigencia.");
   requireThat(property.state === "review", 409, "INVALID_STATE", "Expediente fuera de revisión.");
   return { actor, property };
+}
+
+async function checklist(db, property) {
+  const args = [property.id, property.current_version];
+  const saved = await rows(db, "SELECT item,checked,note FROM review_checklist WHERE property_id=? AND version=? AND actor=?",
+    [...args, property.validator_id]);
+  const docs = await rows(db, documentQuery + " AND d.version=?", args);
+  const accepted = docs.filter(doc => doc.decision === "aceptado" && doc.actor === property.validator_id).map(doc => doc.kind);
+  const items = checklistItems.map(item => {
+    const entry = saved.find(row => row.item === item);
+    return { item, checked: Boolean(entry?.checked), note: entry?.note ?? "" };
+  });
+  return { version: property.current_version, items, accepted,
+    complete: items.every(entry => entry.checked) && kinds.every(kind => accepted.includes(kind)) };
+}
+
+async function requireApproval(db, property, actor, body) {
+  requireThat((await checklist(db, property)).complete, 409, "CHECKLIST_INCOMPLETE", "Completa la lista y acepta los cinco documentos.");
+  const valid = property.geometry && Number(property.area_calc) > 0 && property.geometry_hash?.equals(
+    geometryHash(normalizePolygon(property.geometry)));
+  requireThat(valid, 409, "GEO_OVERLAP_UNRESOLVED", "Falta una delimitación válida.");
+  const overlaps = await findOverlaps(db, property.id, normalizePolygon(property.geometry));
+  for (const { propertyId } of overlaps) {
+    const resolution = body.geoResolutions?.[propertyId];
+    requireThat(typeof resolution === "string" && resolution.trim(), 409, "GEO_OVERLAP_UNRESOLVED",
+      "Resuelve cada superposición.", overlaps);
+    await db.execute("INSERT INTO reviews(property_id,version,actor,decision,reason) VALUES(?,?,?,'geo_resolved',?)",
+      [property.id, property.current_version, actor.id, propertyId + " " + text(resolution, 963)]);
+  }
 }
 
 export function reviewRoutes(pool, chain) {
@@ -290,6 +322,29 @@ export function reviewRoutes(pool, chain) {
     res.json((await rows(pool, lookup +
       " WHERE v.validator_id=? AND v.state IN ('review','approved') ORDER BY p.id LIMIT 100", [req.user.id])).map(view));
   });
+
+  router.route("/:id/checklist").get(handleChecklist).put(handleChecklist);
+  async function handleChecklist(req, res) {
+    const result = await transaction(pool, async db => {
+      const { actor, property } = await activeReview(db, chain, req);
+      if (req.method === "PUT") {
+        const { items } = req.body;
+        requireThat(Array.isArray(items) && items.length && items.length <= checklistItems.length,
+          400, "INVALID_CHECKLIST", "Indica los controles revisados.");
+        for (const entry of items) {
+          requireThat(checklistItems.includes(entry?.item) && typeof entry.checked === "boolean",
+            400, "INVALID_CHECKLIST", "Control inválido.");
+          const values = [entry.checked, text(entry.note ?? "", 500, 0), actor.id];
+          await db.execute(`INSERT INTO review_checklist(property_id,version,item,checked,note,actor)
+            VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE checked=?,note=?,actor=?`,
+          [property.id, property.current_version, entry.item, ...values, ...values]);
+        }
+        await audit(db, actor.id, "review.checklist", property.id);
+      }
+      return checklist(db, property);
+    });
+    res.json(result);
+  }
 
   router.post("/:id/documents/:documentId", async (req, res) => {
     const { decision } = req.body;
@@ -312,13 +367,8 @@ export function reviewRoutes(pool, chain) {
     const { decision } = req.body;
     requireThat(["observed", "rejected", "approved"].includes(decision), 400, "INVALID_DECISION", "Decisión inválida.");
     await transaction(pool, async (db) => {
-      const actor = await lockUser(db, req);
-      const state = await chain.state(db, true);
-      const property = await current(db, req.params.id, true);
-      reviewer(property, actor);
-      checkVersion(property, req.body.version);
-      requireThat(property.state === "review" && state.projection.validators[actor.wallet]?.active,
-        409, "INVALID_STATE", "Revisión o validador sin vigencia.");
+      const { actor, property } = await activeReview(db, chain, req);
+      if (decision === "approved") await requireApproval(db, property, actor, req.body);
       const candidate = decision === "approved" && await one(db, `SELECT p.id FROM properties p
         JOIN property_versions v ON v.property_id=p.id AND v.version=p.current_version
         WHERE p.id<>? AND v.state IN ('review','approved') AND v.area=? AND v.zone=? LIMIT 1`,
