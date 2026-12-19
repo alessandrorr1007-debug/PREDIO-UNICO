@@ -6,7 +6,7 @@ Corte histórico del 17 de diciembre de 2026. Para la instalación vigente consu
 
 ## 1. Estado de las nueve fases
 
-Al 19 de diciembre de 2026 se completaron 26 de 29 tareas (89,7 %), incluidos los filtros de T-028 y el QR de T-029. Quedan abiertas T-025, T-026 y T-027. RF-019 y RF-020 son complementos del MVP.
+Al 19 de diciembre de 2026 se completaron 27 de 29 tareas (93,1 %). Quedan abiertas T-025 y T-026. RF-019 y RF-020 son complementos del MVP.
 
 ### Fase 1 · Configuración del proyecto
 
@@ -78,7 +78,7 @@ Al 19 de diciembre de 2026 se completaron 26 de 29 tareas (89,7 %), incluidos lo
 |Tarea|Prioridad|Estado literal|
 |---|---|---|
 |T-026 · Documentar instalación, uso, contratos y evidencias|Prioridad obligatoria|Documentación preparada. [Pruebas y evidencias](docs/evidencias/T026-validacion.md). Faltan la reproducción independiente y el cierre de T-025|
-|T-027 · Preparar entrega y publicación autorizada|Prioridad obligatoria para publicar, condicionada a autorización|Estado pendiente|
+|T-027 · Preparar entrega y publicación autorizada|Publicación autorizada|Completada. [Entrega revisada en main](https://github.com/alessandrorr1007-debug/PREDIO-UNICO/commit/8c0f9e826e00ac972872473de619a9214cce8734)|
 |T-028 · Añadir filtros de catálogo si el MVP está aprobado|Prioridad deseable|Implementada y verificada localmente|
 |T-029 · Permitir descarga opcional del QR|Prioridad opcional|Completada. Descarga y lectura verificadas en PC y escaneo de la ficha desde otro dispositivo confirmado por el usuario|
 
@@ -325,7 +325,11 @@ Los pasos siguientes conservan el protocolo original. La venta de 0,01 SepoliaET
   - [x] [Matriz de trazabilidad](docs/TRACEABILITY.md).
   - [x] [Evidencias consolidadas](docs/evidencias/T026-validacion.md).
   - [ ] [Validación de instalación por otro integrante](docs/VALIDATION.md).
-- **T-027** tras T-026. Revisar exclusiones, staging, datos personales, hashes y remoto exacto. Registrar autorización explícita antes de commits y publicación. Conservar entrega local si falta.
+- **T-027**. Entrega por GitHub autorizada el 19 de diciembre de 2026.
+  - [x] Revisar los archivos incluidos, las exclusiones de Git y las posibles credenciales. Los perfiles privados, los firmantes y los expedientes permanecieron fuera del commit.
+  - [x] Comprobar contratos, integración, pruebas unitarias y QR de los NFT 1 y 2. La demo respondió con MySQL y Sepolia en el bloque 12370810.
+  - [x] Publicar en [main del repositorio original](https://github.com/alessandrorr1007-debug/PREDIO-UNICO/tree/main).
+  - [x] Verificar con `git ls-remote` que el commit de entrega `8c0f9e826e00ac972872473de619a9214cce8734` coincidía con la referencia remota antes de registrar este cierre.
 - **T-028**. Se verificaron zona, rango inclusivo en wei, vacíos, limpieza y paginación sin omisiones, RF-019 y CA-18.
 - **T-029**. Completada (RF-020 y CA-19). Se verificaron la descarga, la decodificación en PC y las restricciones de acceso del [modo Wi-Fi temporal](README.md#compartir-un-pasaporte-por-wi-fi). El usuario confirmó el escaneo del QR del terreno desde otro dispositivo y la apertura de la ficha.
 

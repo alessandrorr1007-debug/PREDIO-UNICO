@@ -384,7 +384,7 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 
 ### T-027 · Preparar entrega y publicación autorizada
 
-**Fase 9 · Entrega mediante GitHub en la rama main del repositorio original**
+**Fase 9 · Entrega completada en [main del repositorio original](https://github.com/alessandrorr1007-debug/PREDIO-UNICO/commit/8c0f9e826e00ac972872473de619a9214cce8734)**
 
 - **Objetivo.** Preparar entrega y publicación autorizada.
 - **Descripción técnica.** Revisar cambios, excluir credenciales, documentos, respaldos y datos personales, y registrar autorización explícita de publicación antes de crear commits o enviar al remoto.
@@ -393,7 +393,7 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 - **Trazabilidad.** RNF-002, RNF-005.
 - **Aceptación.** Se confirma el remoto exacto y solo se publica si existe autorización expresa. La entrega local sigue disponible si la autorización no llega.
 - **Pruebas.** Inspeccionar diferencias, archivos ignorados, remotos y resultado de publicación cuando corresponda.
-- **Verificación futura.** `git status --short` · `git diff --check` · `git diff --cached --name-only` · `git remote -v`.
+- **Verificación realizada.** Se revisaron los archivos preparados, el destino y el estado local. El hash publicado coincidió con `git ls-remote origin refs/heads/main`. Véase el [inventario](../INVENTARIO_TRANSFERENCIA.md).
 
 ### T-028 · Añadir filtros de catálogo si el MVP está aprobado
 
