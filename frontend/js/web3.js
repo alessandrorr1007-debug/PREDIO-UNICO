@@ -32,7 +32,11 @@ function initialize() {
   raw = injector();
   if (!raw) throw new Error("MetaMask no está disponible en este navegador.");
   provider = new BrowserProvider(raw, "any");
-  raw.on?.("accountsChanged", (accounts) => { selected = connected ? accounts[0]?.toLowerCase() || null : null; change(); });
+  raw.on?.("accountsChanged", (accounts) => {
+    selected = connected ? accounts[0]?.toLowerCase() || null : null;
+    if (!selected) connected = false;
+    change();
+  });
   raw.on?.("chainChanged", (value) => { chainId = Number(BigInt(value)); change(); });
   raw.on?.("disconnect", () => { connected = false; selected = null; change(); });
 }
@@ -41,9 +45,10 @@ export async function connect() {
   initialize();
   const accounts = await raw.request({ method: "eth_requestAccounts" });
   chainId = Number(BigInt(await raw.request({ method: "eth_chainId" })));
-  connected = true;
   selected = accounts[0]?.toLowerCase() || null;
+  connected = Boolean(selected);
   change();
+  if (!connected) throw new Error("Selecciona una cuenta en MetaMask y vuelve a conectar.");
   return selected;
 }
 
@@ -59,7 +64,7 @@ export async function switchNetwork() {
 
 async function signer(expectedWallet) {
   const expected = await config();
-  if (!connected) throw new Error("Conecta MetaMask antes de continuar.");
+  if (!connected) throw new Error("Abre Billetera y pulsa Conectar MetaMask antes de continuar.");
   const [accounts, network] = await Promise.all([raw.request({ method: "eth_accounts" }), raw.request({ method: "eth_chainId" })]);
   if (Number(BigInt(network)) !== expected.chainId) throw new Error("Selecciona " + networkName(expected.chainId) + " en MetaMask.");
   const current = accounts[0]?.toLowerCase();
@@ -98,6 +103,10 @@ export async function sendContract({ user, type, method, args, value, permit }) 
   if (chain.chainId === 11155111) {
     // MetaMask must submit the transaction for this wallet and this network.
     const request = await contract[method].populateTransaction(...params);
+    const latest = await api("/chain/config");
+    if (latest.chainId !== chain.chainId || latest.nft !== chain.nft || latest.market !== chain.market) {
+      throw new Error("El despliegue cambió. Recarga la página y revisa la operación antes de firmar.");
+    }
     const current = await signer(user.wallet);
     return current.sendTransaction({ ...request, chainId: 11155111, from: user.wallet });
   }
@@ -119,6 +128,9 @@ export async function sendContract({ user, type, method, args, value, permit }) 
 }
 
 export function friendlyError(error) {
+  if (error?.status === 401 && error.code!=="INVALID_CREDENTIALS") return "La sesión no está activa. Vuelve a ingresar.";
+  if (error?.code === "CHAIN_STALE") return "Esperando la sincronización del último bloque. Actualiza el estado antes de continuar.";
+  if (error?.code === -32002) return "Ya hay una solicitud abierta. Revísala en MetaMask.";
   if ([4001, "ACTION_REJECTED"].includes(error?.code) || error?.info?.error?.code === 4001) {
     return "Cancelaste la firma o la transacción en MetaMask.";
   }

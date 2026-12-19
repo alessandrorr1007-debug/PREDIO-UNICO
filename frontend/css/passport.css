@@ -28,6 +28,11 @@ body{background:#f4f7fa}
 .passport-card{background:white;border:1px solid var(--line);box-shadow:0 12px 36px #1026390d}
 .passport-info{background:linear-gradient(125deg,#102639,#164761);color:white}
 .passport-info .eyebrow{color:#99eed7}
+.passport-info details{margin-top:20px;color:white}
+.passport-info details a{color:#99eed7}
+.passport-info summary{cursor:pointer;font-weight:600;color:#99eed7}
+.passport-info details p{color:white}
+.passport-card aside small{color:var(--muted);line-height:1.4}
 .passport h1,.passport h2{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.045em}
 .passport-card aside{color:var(--ink);background:white}
 .timeline li{border-color:#c0d7e1}

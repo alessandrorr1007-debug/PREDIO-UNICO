@@ -30,14 +30,19 @@ export function createApp({ pool, config, chain }) {
   }
   app.get("/ui/vendor/ethers.js", (_req, res) => res.sendFile(projectFile("node_modules/ethers/dist/ethers.min.js")));
   app.get("/", (_req, res) => res.sendFile(projectFile("frontend/pages/index.html")));
-  app.use(rateLimit(300, 60000), express.json({ limit: "32kb" }), (req, _res, next) => {
+  // All local users share loopback. Keep a ceiling before session lookup
+  // and separate authenticated budgets using only server-verified IDs.
+  const requests = rateLimit(300, 60000, req => req.user ? "user:"+req.user.id : "ip:"+req.ip);
+  app.use(rateLimit(1200, 60000), express.json({ limit: "32kb" }), (req, _res, next) => {
     req.body ??= {};
     next();
   });
+  app.use(["/pasaporte","/metadata","/api/v1/passports","/api/v1/metadata"], requests);
   installPassports(app, pool, config, chain);
   const api = express.Router();
-  const cookie = chain.chainId === 11155111 ? "predio_sepolia_session" : "predio_session";
-  api.use(loadSession(pool, cookie));
+  const cookie = config.sepoliaV2 ? "predio_sepolia_v2_session" :
+    chain.chainId === 11155111 ? "predio_sepolia_session" : "predio_session";
+  api.use(loadSession(pool, cookie), requests);
   api.use("/auth", authRoutes(pool, (config.uiOrigin ?? config.origin).startsWith("https:"), cookie));
   api.get("/me", auth, (req, res) => res.json(req.user));
   api.use("/wallet", walletRoutes(pool, config, chain));

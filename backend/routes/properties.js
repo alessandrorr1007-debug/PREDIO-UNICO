@@ -120,9 +120,9 @@ export function propertyRoutes(pool, config, chain) {
   router.get("/:id", async (req, res) => {
     const property = await current(pool, req.params.id);
     const isOwner = req.user.role === "seller" && property.owner_id === req.user.id;
+    const state = await chain.state(pool);
     if (!isOwner) {
       reviewer(property, req.user);
-      const state = await chain.state(pool);
       requireThat(state.fresh && state.recent && state.projection.validators[req.user.wallet]?.active,
         403, "REVIEW_UNAVAILABLE", "Acceso de revisión sin vigencia verificable.");
     }
@@ -130,7 +130,14 @@ export function propertyRoutes(pool, config, chain) {
       rows(pool, "SELECT id,version,bytes FROM property_documents WHERE property_id=?", [property.id]),
       rows(pool, "SELECT version,decision,reason,created_at FROM reviews WHERE property_id=? ORDER BY id", [property.id]),
     ]);
-    res.json({ ...view(property), documents: isOwner ? documents : documents.filter((doc) => doc.version === property.current_version), decisions });
+    const key = hex(property.property_key);
+    const approval = state.projection.approvals[key];
+    const validator = approval && state.projection.validators[approval.validator];
+    const approvedOnChain = Boolean(validator?.active && approval.epoch === validator.epoch &&
+      approval.versionRef === hex(property.version_ref) && approval.recipient === property.recipient);
+    res.json({ ...view(property), approvedOnChain, tokenId: state.projection.properties[key] ?? null,
+      stale: !state.fresh || !state.recent,
+      documents: isOwner ? documents : documents.filter((doc) => doc.version === property.current_version), decisions });
   });
 
   router.patch("/:id/draft", async (req, res) => {

@@ -15,5 +15,12 @@ test("solo Sepolia enlaza el hash exacto del evento y se descartan contratos y t
   const html=renderPassport({...passportFields({title:"Prueba",zone:"Moche",area:100,summary:"Ensayo"},chain,"4","https://predio.example",false),events});
   assert(html.includes('href="'+events[0].explorer+'"'));
   assert(!html.includes("oculto"));
+  const first="0x"+"a".repeat(40),last="0x"+"b".repeat(40);
+  const holders=publicEvents([{...event,payload:{tokenId:"4",recipient:first}},
+    {...event,kind:"Transfer",payload:{tokenId:"4",from:first,to:last}}],chain,"4");
+  assert.deepEqual(holders.map(e=>e.holder),["0xaaaaaa…aaaaaa","0xbbbbbb…bbbbbb"]);
+  assert(!JSON.stringify(holders).includes(first));
+  assert(!JSON.stringify(holders).includes(last));
+  assert.match(html,/download="predio-11155111-4.png"/);
   assert.equal(publicEvents([{...event,chain_id:31337}],{...chain,chainId:31337},"4")[0].explorer,null);
 });

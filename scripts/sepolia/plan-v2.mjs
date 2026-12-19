@@ -5,6 +5,7 @@ import { parseEnv } from "node:util";
 import { execFileSync } from "node:child_process";
 import { getAddress, formatEther, toQuantity, ZeroAddress } from "ethers";
 import { verifiedArtifacts } from "./verify-build.mjs";
+import { vault } from "../../backend/sepolia-signers.js";
 import { planFor } from "../sepolia-pair.js";
 import { chainId, rpc, maximum, origin, fingerprint, feeLimit } from "../sepolia-plan.js";
 
@@ -29,9 +30,12 @@ async function main() {
   const addresses = [settings.initializer, settings.admin, settings.attestationSigner, settings.acceptanceSigner, ...roles];
   assert.equal(new Set(addresses).size, 7);
   assert(!addresses.includes(ZeroAddress));
-  assert.equal(settings.attestationSigner, getAddress(env.SEPOLIA_ATTESTATION_SIGNER_ADDRESS));
-  assert.equal(settings.acceptanceSigner, getAddress(env.SEPOLIA_ACCEPTANCE_SIGNER_ADDRESS));
-  try {
+  if (v2.SEPOLIA_SIGNER_SOURCE !== "backend-dpapi") {
+    assert.equal(settings.attestationSigner, getAddress(env.SEPOLIA_ATTESTATION_SIGNER_ADDRESS));
+    assert.equal(settings.acceptanceSigner, getAddress(env.SEPOLIA_ACCEPTANCE_SIGNER_ADDRESS));
+  }
+  if (!existsSync(vault)) pending.push("Configura los dos firmantes protegidos con npm run sepolia:protect.");
+  else try {
     execFileSync(process.execPath, ["scripts/sepolia/keys.mjs", "--require-v2"], { stdio: "ignore" });
   } catch { pending.push("Verifica las claves técnicas con npm run sepolia:keys."); }
   stage = "red Sepolia y génesis";

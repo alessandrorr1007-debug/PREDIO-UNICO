@@ -41,6 +41,19 @@ function rpc(url, chainId) {
   });
 }
 
+// MetaMask can route a call through a delegation manager. A successful
+// outer receipt alone does not prove that a Predio contract executed.
+export function matchesIndexedEvent(receipt, indexed, interfaces) {
+  return receipt.status === "0x1" && receipt.logs.some(log => {
+    const address = log.address.toLowerCase();
+    if (!Object.hasOwn(interfaces, address) || log.removed ||
+        log.transactionHash !== receipt.transactionHash || log.blockHash !== receipt.blockHash) return false;
+    const parsed = interfaces[address].parseLog({ topics: log.topics, data: log.data });
+    return parsed && events.has(parsed.name) && indexed.some(row =>
+      row.address === address && row.log_index === Number(BigInt(log.logIndex)) && row.kind === parsed.name);
+  });
+}
+
 export async function createChain(pool, config) {
   const manifest = JSON.parse(await readFile(config.manifest, "utf8"));
   if (![31337, 11155111].includes(config.chainId) || manifest.chainId !== config.chainId) {
@@ -273,7 +286,9 @@ export async function createChain(pool, config) {
       const { provider } = await source(cursor.height);
       const tx = await provider.send("eth_getTransactionByHash", [txHash]);
       if (!tx) return "pending";
-      if (tx.from.toLowerCase() !== wallet || ![nft, market].includes(tx.to?.toLowerCase())) return "unrelated";
+      if (tx.from.toLowerCase() !== wallet) return "unrelated";
+      const direct = [nft, market].includes(tx.to?.toLowerCase());
+      if (!direct && config.chainId !== 11155111) return "unrelated";
       const receipt = await provider.send("eth_getTransactionReceipt", [txHash]);
       if (!receipt) return "pending";
       const height = Number(BigInt(receipt.blockNumber));
@@ -281,6 +296,12 @@ export async function createChain(pool, config) {
       if (known?.hash !== receipt.blockHash || (await block(provider, height))?.hash !== receipt.blockHash) return "unverified";
       if (receipt.transactionHash !== txHash || receipt.blockHash !== tx.blockHash ||
           tx.hash !== txHash || !["0x0", "0x1"].includes(receipt.status)) return "unverified";
+      if (!direct) {
+        if (receipt.from?.toLowerCase() !== wallet || receipt.to !== tx.to) return "unverified";
+        const indexed = await rows(db, `SELECT address,log_index,kind FROM chain_events
+          WHERE chain_id=? AND tx_hash=? AND height=?`, [config.chainId, txHash, height]);
+        if (!matchesIndexedEvent(receipt, indexed, interfaces)) return "unrelated";
+      }
       return receipt.status === "0x1" ? "confirmed" : "failed";
     } catch { return "unverified"; }
   }

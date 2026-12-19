@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Devolución por vencimiento · PredioÚnico</title>
+<link rel="stylesheet" href="/main.css">
+<style>
+main{width:min(740px,92%);margin:4vh auto}
+header,.times,dl{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{align-items:center;color:var(--emerald);font-weight:700}
+h1{font-size:clamp(1.6rem,5vw,2.25rem);margin:24px 0 4px}
+h2{font-size:1.3rem;margin:12px 0 4px}
+p{margin:0 0 16px}
+.times{padding:16px;background:var(--soft);border-radius:12px;font-variant-numeric:tabular-nums}
+time,dd{display:block;font-weight:700;margin:0}
+small,dt,summary{color:var(--muted)}
+code{overflow-wrap:anywhere;display:block}
+details{margin-top:16px} summary{cursor:pointer}
+</style>
+<main>
+<header><span class="brand">Predio<span>Único</span></span>Hardhat local · 31337</header>
+<h1>Devolución por vencimiento</h1>
+<p>Depósito de 0,075 ETH de prueba. Solo avanza el reloj de esta cadena local. Las cuentas son de laboratorio y los datos se mantienen en memoria.</p>
+<section class="panel">
+<div class="times"><div>Hora del bloque en Lima<time id="now"></time></div><div>Vencimiento en Lima<time id="expiry"></time></div></div>
+<dl><div><dt>En el contrato</dt><dd id="balance"></dd></div><div><dt>Crédito del comprador</dt><dd id="credit"></dd></div><div><dt>Titular del NFT #1 local</dt><dd>Vendedor</dd></div></dl>
+<div aria-live="polite"><h2 id="title">Consultando el contrato…</h2><p id="hint"></p></div>
+<button class="button" id="step" disabled>Preparando…</button>
+<details><summary>Titular y transacciones locales</summary><code id="owner"></code><div id="hashes"></div></details>
+</section>
+</main>
+<script type="module">
+const el=id=>document.getElementById(id);
+const hints=[
+  "El comprador ya depositó. Prueba qué ocurre al intentar cerrar antes del plazo.",
+  "El contrato rechazó la consulta de cierre con DeadlinePending. El depósito sigue protegido.",
+  "El contrato ya permite cerrar. El crédito se genera al confirmar el cierre.",
+  "El NFT sigue con el vendedor. Retira el crédito a la cuenta del comprador.",
+  "El comprador recuperó el depósito. Se comprobó su saldo descontando el gas y el vendedor conserva el NFT."
+];
+let stage;
+async function update(path,method){
+  el("step").disabled=true;
+  try{
+    const response=await fetch(path,{method});
+    if(!response.ok) throw Error();
+    const data=await response.json();
+    stage=data.stage;
+    for(const key of ["now","expiry"]) el(key).textContent=new Date(data[key]*1000).toLocaleString("es-PE",{timeZone:"America/Lima",hour12:false});
+    for(const key of ["balance","credit"]) el(key).textContent=data[key].replace(".",",")+" ETH";
+    el("title").textContent=data.title;
+    el("hint").textContent=hints[stage];
+    el("owner").textContent=data.owner;
+    el("hashes").replaceChildren(...data.receipts.map((hash,i)=>{
+      const line=document.createElement("code");
+      line.textContent=["Depósito","Cierre","Retiro"][i]+" · "+hash;
+      return line;
+    }));
+    el("step").textContent=data.action;
+    el("step").disabled=false;
+  }catch{
+    el("title").textContent="No se pudo comprobar el estado";
+    el("hint").textContent="Recarga la página para consultar de nuevo la cadena local.";
+  }
+}
+el("step").onclick=()=>update("/paso/"+stage,"POST");
+await update("/estado","GET");
+</script>
+</html>

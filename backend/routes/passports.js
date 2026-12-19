@@ -23,7 +23,9 @@ export function publicEvents(events, chain, tokenId) {
     if (e.kind === "DepositReceived" ? !agreements.has(p.agreementId) : p.tokenId !== tokenId) continue;
     if (e.kind === "AgreementAccepted") agreements.add(p.agreementId);
     if (e.kind === "Transfer" && /^0x0{40}$/i.test(p.from)) continue;
+    const holder = e.kind === "Transfer" ? p.to : e.kind === "PropertyMinted" ? p.recipient : null;
     result.push({ kind:e.kind, contract:e.address, hash:e.tx_hash, block:e.height,
+      ...(/^0x[0-9a-f]{40}$/i.test(holder) ? { holder: holder.slice(0,8)+"…"+holder.slice(-6) } : {}),
       index:e.log_index, timestamp:Number(e.block_time),
       explorer:chain.chainId === 11155111 ? "https://sepolia.etherscan.io/tx/" + e.tx_hash : null });
   }

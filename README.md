@@ -6,7 +6,29 @@ El frontend y la API se sirven juntos en [127.0.0.1:13007](http://127.0.0.1:1300
 El servidor consulta Ethereum Sepolia por HTTPS. Se necesita Internet para la
 cadena, MetaMask y [Sepolia Etherscan](https://sepolia.etherscan.io).
 
+## Demostrar una devolución sin esperar 24 horas
+
+Con las dependencias instaladas y los contratos compilados (`npm run compile`),
+ejecuta `npm run demo:vencimiento` y abre [la demostración local](http://127.0.0.1:13010).
+Mantén la terminal abierta. El proceso crea una cadena Hardhat 31337 en memoria,
+emite el NFT local 1 y financia un acuerdo con 0,075 ETH de laboratorio.
+
+1. Pulsa **Ir a un segundo antes**. El contrato rechaza la consulta de cierre anticipado.
+2. Pulsa **Avanzar al vencimiento**. La hora del bloque coincide con la fecha límite.
+3. Pulsa **Cerrar por vencimiento**. El comprador obtiene crédito y el vendedor conserva el NFT.
+4. Pulsa **Retirar crédito**. Se comprueba el saldo recibido descontando el gas.
+5. Usa **Repetir demostración** para restaurar el depósito inicial o Ctrl+C para salir.
+
+Los recibos solo existen en esta cadena de laboratorio. El ensayo no usa MetaMask,
+MySQL ni Etherscan. El acuerdo 2 de Sepolia conserva su propio vencimiento.
+
 ## Instalación
+
+En esta PC, `npm start` usa el [despliegue V2](deployments/sepolia-v2.json)
+con `.env.sepolia-v2` y MySQL `predio_unico_sepolia_v2`. Si ya está
+aprovisionado, pasa a **Ejecución y MetaMask**. Conserva los firmantes
+protegidos en Windows. Generar otras claves impediría validar las firmas
+con los contratos actuales.
 
 Usa Node.js 24.14.1, npm 11.11.0, MySQL Server 8.4 y un navegador con MetaMask.
 Desde la raíz, en PowerShell, instala las dependencias y crea los perfiles
@@ -22,7 +44,8 @@ if (!(Test-Path .env.sepolia)) { Copy-Item .env.example .env.sepolia }
    proveedores HTTPS de Sepolia cuyos hosts identifiquen la red. Completa las
    cuatro direcciones públicas `SEPOLIA_{ADMIN,VALIDATOR,SELLER,BUYER}_ADDRESS`
    para la auditoría. Las demás variables de desarrollo se usan en Hardhat.
-2. En `.env.sepolia` sustituye los valores de desarrollo por los de la
+2. Los pasos 2 a 5 corresponden al perfil histórico V1. Para V2 consulta
+   **Configuración de V2**. En `.env.sepolia` sustituye los valores de desarrollo por los de la
    [tabla de integración](docs/INTEGRACION_SEPOLIA.md). Usa MySQL en
    `127.0.0.1:3306`, esquema `predio_unico_sepolia` y origen
    `http://127.0.0.1:13007`. Mantén separados el usuario de aplicación,
@@ -48,6 +71,13 @@ if (!(Test-Path .env.sepolia)) { Copy-Item .env.example .env.sepolia }
    Conserva las de la aplicación. El alta web no otorga permisos de contrato.
 
 ## Ejecución y MetaMask
+
+En Windows con V2 ya configurado, ejecuta `npm.cmd run demo` desde la raíz.
+El lanzador comprueba MySQL en 3306, inicia la aplicación si hace falta,
+verifica la red y los dos contratos y abre el navegador. Si el puerto lo
+ocupa otro perfil, se detiene el lanzador sin cerrar ese proceso.
+Usa `npm.cmd run demo -- -SinNavegador` para comprobar el arranque sin abrir
+una pestaña. La alternativa en primer plano es la siguiente.
 
 ```powershell
 npm start
@@ -77,7 +107,16 @@ La exportación opcional se genera localmente con
 `node passport-export/sync.js http://127.0.0.1:13007 <ids separados por espacios>`
 y `node passport-export/build.js`. Los datos generados quedan fuera de Git.
 
-## Comprobar las cuentas antes de otro despliegue
+## Configuración de V2
+
+Transacciones confirmadas en Sepolia para
+[PredioNFT](https://sepolia.etherscan.io/tx/0xf37302e88f43469d2d123b29cfa140ed35006cc78bb0b71bccdb4015191f4518),
+[PredioMarketplace](https://sepolia.etherscan.io/tx/0xb3e2b01f43a038a6fa56c2cf09b9f1e9fa8ecba1fdd06fcc2d05629237d6fa14)
+y la [vinculación](https://sepolia.etherscan.io/tx/0x76d875da205115b251cbebd80d5c4cbbeea86485db79002d16bea7cdcdb6925e).
+Los metadatos se sirven en `http://127.0.0.1:13007/metadata/` en esta PC.
+Antes de emitir, el administrador debe comprobar el estado del validador en
+**Administración** y, si está inactivo, usar **Autorizar en cadena**.
+Verifica la cuenta, la red y el contrato NFT en MetaMask antes de confirmar.
 
 Ejecuta `npm run sepolia:keys` desde la raíz. La comparación se hace sin
 conexión, sin firmar y sin imprimir las claves. Compara la dirección Ethereum
@@ -85,16 +124,37 @@ completa de cada cuenta de MetaMask con el resultado. Los nombres de las
 cuentas solo son etiquetas locales. Para comprobar las autoridades activas
 en cadena usa además `npm run test:sepolia`.
 
-El perfil privado opcional `.env.sepolia-v2` permite revisar una propuesta
-sin alterar el servidor actual. Usa `SEPOLIA_INITIALIZER_ADDRESS` para la
+El perfil privado `.env.sepolia-v2` usa `SEPOLIA_INITIALIZER_ADDRESS` para la
 cuenta que crea ambos contratos y vincula el mercado. Debe corresponder a
 `SEPOLIA_DEPLOYER_PRIVATE_KEY` de ese perfil o, si falta, de `.env`.
 Para aprobación se comparan `SEPOLIA_ATTESTATION_SIGNER_ADDRESS` y
 `APPROVAL_SIGNER_PRIVATE_KEY`. Para aceptación se comparan
 `SEPOLIA_ACCEPTANCE_SIGNER_ADDRESS` y `ACCEPTANCE_SIGNER_PRIVATE_KEY`.
-Las dos claves de firma se leen exclusivamente del perfil candidato para
-esta comprobación. Los cuatro roles de usuario proceden de las direcciones
-públicas de `.env`. Nunca uses la frase de recuperación.
+Los cuatro roles de usuario proceden de las direcciones públicas de `.env`.
+En Windows deja vacías las dos variables de clave de firma en el archivo.
+Si ya existe el almacén, usa `npm run sepolia:keys -- --require-v2`.
+Para preparar por primera vez dos firmantes independientes del backend,
+ejecuta `npm run sepolia:generate-signers`. Solo modifica las dos direcciones
+de firma del perfil candidato. Si necesitas conservar dos direcciones de
+firma preexistentes en un perfil nuevo, usa en su lugar
+`npm run sepolia:protect` desde una terminal interactiva con las cuentas
+de prueba de aprobación y aceptación, en ese orden. Nunca uses la frase de recuperación. Windows cifra las
+entradas con DPAPI para la cuenta actual. El programa verifica el orden y
+las direcciones antes de guardar `storage/private/sepolia-v2/signers.dpapi`.
+No reemplaza un archivo existente. El cifrado protege los datos en reposo,
+pero los procesos de la misma cuenta pueden descifrarlos.
+
+Mantén separadas las credenciales del migrador y de la aplicación.
+Para el alta inicial, `npm run db:provision:v2` solicita la contraseña
+del administrador MySQL local de manera oculta, lee las credenciales de
+`.env.sepolia-v2` y `storage/private/sepolia-v2/migrate.env` y utiliza el
+aprovisionador del proyecto. No cambia contraseñas existentes.
+El servidor `npm run start:sepolia-v2` requiere el esquema independiente
+`predio_unico_sepolia_v2`, el directorio `storage/private/sepolia-v2/documents`,
+el archivo de firmantes y el manifiesto confirmado `deployments/sepolia-v2.json`.
+Comparte el puerto 13007 con el perfil anterior. Usa solo un servidor a la vez.
+Para consultar V1, detén V2 y ejecuta `npm run start:sepolia`.
+Para volver a V2, detén V1 y ejecuta `npm start`.
 
 Con `npm run sepolia:keys -- --require-v2` el proceso devuelve un error si
 faltan claves o hay discrepancias. `npm run sepolia:build` comprueba la ABI

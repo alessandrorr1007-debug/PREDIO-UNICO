@@ -18,8 +18,11 @@ export function passportFields(row, chain, tokenId, origin, stale) {
 }
 
 export function metadata(p) {
+  // Match the illustrative cover used by the catalog, never a private upload.
+  const cover = ["andes", "valle", "costa"][Number(BigInt(p.tokenId) % 3n)];
   return {
     name: p.title, description: p.summary, external_url: p.url,
+    image: new URL("/ui/assets/" + cover + ".webp", p.url).href,
     attributes: [
       { trait_type: "Área (m²)", value: p.area },
       { trait_type: "Zona", value: p.zone },

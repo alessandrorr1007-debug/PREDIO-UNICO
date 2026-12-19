@@ -6,10 +6,11 @@ import { getAddress, keccak256, Interface, formatEther } from "ethers";
 import mysql from "mysql2/promise";
 import { databaseOptions } from "../../backend/db.js";
 
-const origin = "http://127.0.0.1:13007";
+const origin = process.argv.includes("--preview") ? "http://127.0.0.1:13009" : "http://127.0.0.1:13007";
 const checkDevelopment = process.argv.includes("--check-hardhat");
 const local = "http://127.0.0.1:3000";
-const manifest = JSON.parse(readFileSync("deployments/sepolia.json", "utf8"));
+const v2 = !process.argv.includes("--v1");
+const manifest = JSON.parse(readFileSync(v2 ? "deployments/sepolia-v2.json" : "deployments/sepolia.json", "utf8"));
 const rpc = new URL(parseEnv(readFileSync(".env", "utf8")).SEPOLIA_RPC_URL);
 assert(rpc.protocol === "https:" && !rpc.hostname.includes("mainnet"), "Revisa el RPC de Sepolia.");
 async function read(method, params = []) {
@@ -46,8 +47,8 @@ async function api(host, path, cookie = "", body) {
 }
 
 async function checkHistory() {
-  const env = parseEnv(readFileSync(".env.sepolia", "utf8"));
-  assert.equal(env.DB_NAME, "predio_unico_sepolia");
+  const env = parseEnv(readFileSync(v2 ? ".env.sepolia-v2" : ".env.sepolia", "utf8"));
+  assert.equal(env.DB_NAME, v2 ? "predio_unico_sepolia_v2" : "predio_unico_sepolia");
   assert.equal(env.DB_HOST, "127.0.0.1");
   const db = await mysql.createConnection(databaseOptions(env));
   try {
@@ -100,7 +101,7 @@ async function check() {
   assert.equal(response.status, 200);
   const cookie = response.headers.get("set-cookie").split(";")[0];
   try {
-    assert(cookie.startsWith("predio_sepolia_session="));
+    assert(cookie.startsWith(v2 ? "predio_sepolia_v2_session=" : "predio_sepolia_session="));
     if (checkDevelopment) assert.equal((await api(local, "me", cookie)).status, 401);
     const account = await response.json();
     const info = await (await api(origin, "chain/wallet", cookie)).json();

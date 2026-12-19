@@ -30,7 +30,9 @@ for (const [name, record] of Object.entries(original.contracts)) {
   assert.equal(keccak256(code), record.creationBytecodeHash);
   verifiedArtifacts[name] = {
     compiler: original.compiler,
-    artifact: { abi: contract.abi, bytecode: code, buildInfoId: record.buildInfoId },
+    artifact: { abi: contract.abi, bytecode: code, buildInfoId: record.buildInfoId,
+      deployedBytecode: "0x" + contract.evm.deployedBytecode.object,
+      immutableReferences: contract.evm.deployedBytecode.immutableReferences },
   };
   console.log(name, "ABI y código de creación verificados", keccak256(code));
 }

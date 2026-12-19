@@ -1,7 +1,9 @@
 import {linksFor,labels,icon} from "./workspace.js";
-import { api, route, segment as s } from "./api.js";
+import { api, requestPermit, route, segment as s } from "./api.js";
 import { paintBalance, assertWallet, config, connect, disconnect, eth, networkName, friendlyError, switchNetwork, walletProof, wei } from "./web3.js";
 import { refreshHistory, transact } from "./transactions.js";
+import { catalogPage } from "./catalog.js";
+import { watchAgreement } from "./deadline.js";
 import { btn, content, date, empty, land, link, operations, walletMarkup } from "./views.js";
 
 const main=document.querySelector("main");
@@ -10,7 +12,7 @@ const access=document.querySelector("#access");
 const mast=document.querySelector(".mast-inner");
 const publicLinks=[["inicio","Inicio"],["explorar","Explorar"]];
 const context={user:null,chain:null,oldProof:null,listings:[],refreshHistory};
-let page, renderId=0, notice, busy=false;
+let page, renderId=0, notice, busy=false, stopClock;
 
 function currentRoute() {
  try {
@@ -44,6 +46,7 @@ function feedback(message,kind="success") {
 }
 
 async function render({focus=false}={}) {
+ stopClock?.();
  const ticket=++renderId;
  page=currentRoute();
  navigation();
@@ -51,7 +54,10 @@ async function render({focus=false}={}) {
  try {
    const user=await api("/me").catch((error)=>{if(error.status===401)return null;throw error;});
    if(ticket!==renderId)return;
-   if(context.user?.id!==user?.id){context.oldProof=null;context.listings=[];}
+   if(context.user?.id!==user?.id){
+     if(context.user)disconnect();
+     context.oldProof=null;context.listings=[];
+   }
    context.user=user;
    if(user&&["inicio","registro","ingresar"].includes(page.name)){
      history.replaceState(null,"","#panel");
@@ -63,6 +69,9 @@ async function render({focus=false}={}) {
    const markup=await content(page,context);
    if(ticket!==renderId)return;
    main.innerHTML='<p id="feedback" class="feedback" role="status" tabindex="-1" hidden></p>'+markup;
+   if(page.name==="explorar")drawCatalog();
+   const clock=main.querySelector("[data-expiry]");
+   if(clock)stopClock=watchAgreement(clock,page.id,()=>busy,()=>render());
    if(page.name==="billetera")paintBalance(main.querySelector("[data-balance]"),context.chain?.chainId,user);
    if(notice){feedback(notice.message,notice.kind);notice=null;}
    if(focus)main.focus({preventScroll:true});
@@ -93,8 +102,9 @@ async function chainAction(options,ticket=renderId) {
  const result=await transact({user:context.user,...options},(message,kind)=>{if(ticket===renderId)feedback(message,kind);});
  if(ticket!==renderId)return;
  const messages={confirmed:"El servidor confirmó la operación en la cadena.",failed:"La transacción falló.",
-   cancelled:"La transacción se canceló en la billetera.",pending:"Transacción pendiente de verificación. Consulta Mis operaciones."};
- notice={message:messages[result.state],kind:result.state==="confirmed"?"success":["failed","cancelled"].includes(result.state)?"error":"pending"};
+   unrelated:"El servidor no pudo vincular la transacción con tu billetera y los contratos del proyecto. Revisa el hash en Billetera antes de repetirla.",
+   cancelled:"La transacción se canceló en la billetera.",pending:"Transacción pendiente de verificación. Consulta Billetera → Transacciones recientes."};
+ notice={message:messages[result.state],kind:result.state==="confirmed"?"success":["failed","cancelled","unrelated"].includes(result.state)?"error":"pending"};
  await render();
 }
 
@@ -142,6 +152,7 @@ async function processButton(action,d) {
  const user=context.user;
  switch(action) {
    case "reload": return render();
+   case "catalog-page": drawCatalog(Number(d.page));main.querySelector("#results").scrollIntoView();return;
    case "logout":
      await api("/auth/logout","POST");context.oldProof=null;disconnect();context.user=null;return show("Sesión cerrada.","inicio");
    case "connect": await connect();return;
@@ -159,7 +170,8 @@ async function processButton(action,d) {
    case "validator-chain": return chainAction({type:"nft",method:"setValidator",args:[d.wallet,d.enabled==="true"],label:"Permiso de validador"});
    case "approval":
    case "mint": {
-     const permit=await api(`/review/${id}/approval-permit`,"POST",{version});
+     await assertWallet(user.wallet);
+     const permit=await requestPermit(`/review/${id}/approval-permit`,{version});
      const p=permit.terms;
      if(action==="mint"){
        if(!permit.approvedOnChain)throw new Error("Primero registra y confirma la aprobación en cadena.");
@@ -170,10 +182,10 @@ async function processButton(action,d) {
    }
    case "accept": {
      await assertWallet(user.wallet);
-     const permit=await api(`/requests/${id}/acceptance-permit`,"POST");
+     const permit=await requestPermit(`/requests/${id}/acceptance-permit`);
      const terms=permit.terms;
      if(terms.seller.toLowerCase()!==user.wallet?.toLowerCase())throw new Error("Vincula la billetera vendedora.");
-     if(!window.confirm(`Aceptar la compra del NFT ${terms.tokenId} por ${eth(terms.priceWei)} ETH de prueba en ${networkName(permit.chainId)}. La reserva vence el ${date(terms.sigExpiry)}.`)){
+     if(!window.confirm(`Aceptar la compra del NFT ${terms.tokenId} por ${eth(terms.priceWei)} ETH de prueba en ${networkName(permit.chainId)}. El permiso para aceptar vence el ${date(terms.sigExpiry)}. El plazo de pago comienza cuando se confirma la aceptación en cadena.`)){
        feedback("La reserva permanece activa hasta comprobar su vencimiento.","pending");return;
      }
      return chainAction({type:"market",method:"accept",args:[terms,permit.signature],permit,label:"Aceptación de compraventa"});
@@ -202,7 +214,13 @@ async function run(control,action) {
    await action();
    const node=main.querySelector("#feedback");
    if(ticket===renderId&&node?.textContent==="Procesando…")feedback("");
- } catch(error) {if(ticket===renderId)feedback(friendlyError(error),"error");}
+ } catch(error) {
+   if(ticket!==renderId)return;
+   if(error.status===401 && context.user && (await api("/me").catch(e=>e.status===401?null:context.user))===null){
+     notice={message:"Tu sesión venció. Vuelve a ingresar.",kind:"error"};
+     await navigate("ingresar");
+   } else feedback(friendlyError(error),"error");
+ }
  finally {busy=false;if(control)control.disabled=false;}
 }
 
@@ -233,14 +251,25 @@ main.addEventListener("input",(event)=>{
    for(const row of main.querySelectorAll(".directory .record"))row.hidden=!row.textContent.toLowerCase().includes(q);
    return;
  }
- const form=event.target.closest("#filters");
- if(!form)return;
- const {search,zone,state}=Object.fromEntries(new FormData(form));
- const plain=(value)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
- const results=context.listings.filter((item)=>
-   (!zone||item.zone===zone)&&(!state||item.state===state)&&plain(item.title+" "+item.zone+" "+item.summary).includes(plain(search.trim())));
- main.querySelector("#results").innerHTML=results.length?results.map(land).join(""):empty("Sin coincidencias","Prueba con otro nombre o filtra por otra zona.");
+ if(event.target.closest("#filters"))drawCatalog();
 });
+main.addEventListener("reset", event=>{
+ if(event.target.id==="filters")setTimeout(()=>drawCatalog(),0);
+});
+function drawCatalog(page=1){
+ const form=main.querySelector("#filters");
+ if(!form)return;
+ const results=main.querySelector("#results"), nav=main.querySelector("#pagination");
+ nav.replaceChildren();
+ try {
+   const {items,current,pages,total}=catalogPage(context.listings,Object.fromEntries(new FormData(form)),page);
+   results.innerHTML=items.length?items.map(land).join(""):context.listings.length?
+     empty("Sin coincidencias","Prueba otro precio o usa Limpiar filtros."):empty("Sin terrenos disponibles");
+   if(pages>1)nav.innerHTML=(current>1?btn("Anterior","catalog-page",{page:current-1}):"")+
+     `<span>Página ${current} de ${pages} · ${total} terrenos</span>`+
+     (current<pages?btn("Siguiente","catalog-page",{page:current+1}):"");
+ } catch(error){results.innerHTML=empty("Revisa el precio",error.message);}
+}
 const menu=document.querySelector(".menu-toggle");
 function setMenu(open){
  mast.classList.toggle("open",open);

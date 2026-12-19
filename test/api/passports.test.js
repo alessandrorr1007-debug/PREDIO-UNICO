@@ -10,6 +10,7 @@ test("el pasaporte publica únicamente los campos permitidos y conserva la URL",
   const p=make(record);
   assert.equal(p.url,make({...record,owner:"otro"}).url);
   assert.equal(metadata(p).external_url,p.url);
+  assert.equal(metadata(p).image,"http://127.0.0.1:3000/ui/assets/valle.webp");
   assert.deepEqual(Object.keys(p).sort(),"area chainId contract id network stale summary title tokenId url zone".split(" "));
   assert.doesNotMatch(JSON.stringify([p,metadata(p)]),/privado/);
   for (const field of ["REG-00000001","CAT-12345678","nombre@ejemplo.org","-8.123456, -79.123456","expediente.pdf","https://example.org","<script>"]){

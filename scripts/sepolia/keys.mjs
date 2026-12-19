@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { Wallet, getAddress } from "ethers";
+import { protectedProfile } from "../../backend/sepolia-signers.js";
 
 function profile(path) {
   return existsSync(path) ? parseEnv(readFileSync(path, "utf8")) : {};
@@ -26,7 +27,7 @@ function settings(path, chain) {
 try {
   const dev = profile(".env");
   const active = profile(".env.sepolia");
-  const candidate = profile(".env.sepolia-v2");
+  const candidate = protectedProfile(profile(".env.sepolia-v2"));
   const local = settings(dev.CHAIN_MANIFEST, 31337);
   const live = settings(active.CHAIN_MANIFEST || "deployments/sepolia.json", 11155111);
   const rows = [

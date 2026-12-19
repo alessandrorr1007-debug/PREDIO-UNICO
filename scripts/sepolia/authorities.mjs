@@ -5,9 +5,11 @@ import { parseEnv } from "node:util";
 import { Contract, FetchRequest, JsonRpcProvider, Wallet, formatEther, getAddress, keccak256 } from "ethers";
 import mysql from "mysql2/promise";
 import { databaseOptions } from "../../backend/db.js";
+import { protectedProfile } from "../../backend/sepolia-signers.js";
 
 const read = file => readFileSync(file, "utf8");
-const manifest = JSON.parse(read("deployments/sepolia.json"));
+const v2 = process.argv.includes("--v2");
+const manifest = JSON.parse(read(v2 ? "deployments/sepolia-v2.json" : "deployments/sepolia.json"));
 
 function keyStatus(key, expected) {
   if (!key) return "absent";
@@ -86,9 +88,9 @@ async function inspect(url, blockTag, wallets, changes) {
 
 async function main() {
   const env = parseEnv(read(".env"));
-  const profile = parseEnv(read(".env.sepolia"));
+  const profile = v2 ? protectedProfile(parseEnv(read(".env.sepolia-v2"))) : parseEnv(read(".env.sepolia"));
   assert.equal(profile.APP_CHAIN_ID, "11155111");
-  assert.equal(profile.DB_NAME, "predio_unico_sepolia");
+  assert.equal(profile.DB_NAME, v2 ? "predio_unico_sepolia_v2" : "predio_unico_sepolia");
   assert.equal(profile.DB_HOST, "127.0.0.1");
   const db = await mysql.createConnection(databaseOptions(profile));
   try {
@@ -122,6 +124,10 @@ async function main() {
         deployerVsNftAdmin: keyStatus(cfg.SEPOLIA_DEPLOYER_PRIVATE_KEY, a.PredioNFT.admin),
         deployerVsMarketAdmin: keyStatus(cfg.SEPOLIA_DEPLOYER_PRIVATE_KEY, a.PredioMarketplace.admin),
       };
+    }
+    if (v2) {
+      assert.equal(keys.integration.approval, "match");
+      assert.equal(keys.integration.acceptance, "match");
     }
     console.log(JSON.stringify({ ...a, keys }, null, 2));
   } finally { await db.end(); }

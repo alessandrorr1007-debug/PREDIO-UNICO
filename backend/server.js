@@ -1,23 +1,46 @@
 import { loadEnvFile } from "node:process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { createApp } from "./app.js";
 import { configuration } from "./config.js";
 import { createChain } from "./chain/sync.js";
 import { makePool } from "./db.js";
+import { protectedProfile, vault } from "./sepolia-signers.js";
+import { getAddress, Wallet } from "ethers";
 
 let pool;
 let chain;
 try {
-  if (process.argv.includes("--sepolia")) {
+  const v2 = process.argv.includes("--sepolia-v2");
+  const sepolia = v2 || process.argv.includes("--sepolia");
+  let env = process.env;
+  if (sepolia) {
     // Import only RPC endpoints. Local signing keys and credentials stay in the development profile.
     const local = parseEnv(readFileSync(".env", "utf8"));
-    const env = process.env;
+    if (v2) {
+      if (!existsSync(vault)) throw new Error("Faltan firmantes protegidos.");
+      env = protectedProfile(parseEnv(readFileSync(".env.sepolia-v2", "utf8")));
+      const previous = parseEnv(readFileSync(".env.sepolia", "utf8"));
+      const manifest = JSON.parse(readFileSync("deployments/sepolia-v2.json", "utf8"));
+      const old = JSON.parse(readFileSync("deployments/sepolia.json", "utf8"));
+      if (env.PRIVATE_STORAGE_DIR !== "storage/private/sepolia-v2/documents" ||
+          !env.DB_USER || [previous.DB_USER, "root", env.DB_MIGRATION_USER].includes(env.DB_USER) ||
+          [previous.PROPERTY_HMAC_SECRET, local.PROPERTY_HMAC_SECRET].includes(env.PROPERTY_HMAC_SECRET) ||
+          manifest.network !== "sepolia" || manifest.genesisHash !== old.genesisHash ||
+          manifest.settings.metadataBaseURI !== "http://127.0.0.1:13007/metadata/" ||
+          manifest.settings.admin !== getAddress(local.SEPOLIA_ADMIN_ADDRESS) ||
+          manifest.settings.attestationSigner !== new Wallet(env.APPROVAL_SIGNER_PRIVATE_KEY).address ||
+          manifest.settings.acceptanceSigner !== new Wallet(env.ACCEPTANCE_SIGNER_PRIVATE_KEY).address ||
+          ["PredioNFT","PredioMarketplace"].some(name =>
+            getAddress(manifest.contracts[name].address) === getAddress(old.contracts[name].address))) {
+        throw new Error("Perfil V2 incompatible.");
+      }
+    }
     if (env.APP_CHAIN_ID !== "11155111" || env.PORT !== "13007" ||
         env.DB_HOST !== "127.0.0.1" || env.DB_PORT !== "3306" ||
         env.PUBLIC_BASE_URL !== "http://127.0.0.1:13007" ||
-        env.DB_NAME !== "predio_unico_sepolia" || env.DB_USER === local.DB_USER ||
-        env.CHAIN_MANIFEST !== "deployments/sepolia.json" || !env.PRIVATE_STORAGE_DIR ||
+        env.DB_NAME !== (v2 ? "predio_unico_sepolia_v2" : "predio_unico_sepolia") || env.DB_USER === local.DB_USER ||
+        env.CHAIN_MANIFEST !== (v2 ? "deployments/sepolia-v2.json" : "deployments/sepolia.json") || !env.PRIVATE_STORAGE_DIR ||
         env.PRIVATE_STORAGE_DIR === local.PRIVATE_STORAGE_DIR) throw new Error("Perfil incompatible.");
     env.SEPOLIA_RPC_URL = local.SEPOLIA_RPC_URL;
     env.SEPOLIA_RPC_FALLBACK_URL = local.SEPOLIA_RPC_FALLBACK_URL || "";
@@ -30,16 +53,21 @@ try {
   } else {
     try { loadEnvFile(); } catch (error) { if (error.code !== "ENOENT") throw error; }
   }
-  const config = configuration();
-  if (!process.argv.includes("--sepolia") && config.chainId !== 31337) throw new Error("Perfil incorrecto.");
-  if (config.chainId === 11155111 && process.env.PORT === "13007") {
+  if (v2 && process.argv.includes("--preview")) {
+    env.PORT = "13009";
+    env.PUBLIC_BASE_URL = "http://127.0.0.1:13009";
+  }
+  const config = configuration(env);
+  if (v2) config.sepoliaV2 = true;
+  if (!sepolia && config.chainId !== 31337) throw new Error("Perfil incorrecto.");
+  if (config.chainId === 11155111 && env.PORT === "13007") {
     config.uiOrigin = "http://127.0.0.1:13007";
   }
-  pool = makePool();
+  pool = makePool(env);
   chain = await createChain(pool, config);
   await chain.sync();
   const app = createApp({ pool, config: { ...config, onError: ({ requestId, code }) => console.error(requestId, code) }, chain });
-  const port = Number(process.env.PORT || 3000);
+  const port = Number(env.PORT || 3000);
   const server = app.listen(port, "127.0.0.1", () => console.log(`PredioÚnico API en http://127.0.0.1:${port}`));
   const timer = setInterval(() => chain.sync().catch(() => {}), 4000);
   for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => {

@@ -66,15 +66,19 @@ function revision(listing, expected) {
 
 export function listingRoutes(pool, chain) {
   const router = Router();
-  router.get("/", async (_req, res) => {
+  router.get("/", async (req, res) => {
+    const after = req.query.after ?? "";
+    requireThat(typeof after === "string" && (!after || /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(after)),
+      400, "INVALID_CURSOR", "Página de catálogo inválida.");
     const state = await chain.state(pool);
-    const listings = await rows(pool, listingQuery + " WHERE l.closed=FALSE ORDER BY l.id LIMIT 100");
+    const listings = await rows(pool, listingQuery + " WHERE l.closed=FALSE AND l.id>? ORDER BY l.id LIMIT 101", [after]);
+    const next = listings.length > 100 ? listings[99].id : null;
     const catalog = [];
-    for (const item of listings) {
+    for (const item of listings.slice(0,100)) {
       const current = await status(pool, item, state);
       if (current.state !== "closed") catalog.push(publicListing(item, current.state));
     }
-    res.json({ listings: catalog, stale: !state.fresh || !state.recent });
+    res.json({ listings: catalog, next, stale: !state.fresh || !state.recent });
   });
   router.get("/mine", auth, role("seller"), async (req, res) => {
     const state = await chain.state(pool);
@@ -273,7 +277,7 @@ export function agreementRoutes(pool, chain) {
       if (["waiting", "funded"].includes(agreement.state) && expired) actions.push("expire");
       if (BigInt(state.projection.credits[req.user.wallet] || "0") > 0n) actions.push("withdraw");
     }
-    res.json({ ...agreement, creditWei: state.projection.credits[req.user.wallet] || "0", actions, stale: !fresh });
+    res.json({ ...agreement, blockTime: Number(state.block_time), creditWei: state.projection.credits[req.user.wallet] || "0", actions, stale: !fresh });
   });
   return router;
 }

@@ -333,6 +333,16 @@ try {
  assert.equal(await mobile.page.locator("#results article").count(),1);
  await fill(mobile.page,"Buscar terreno","inexistente");
  await heading(mobile.page,"Sin coincidencias");
+ await click(mobile.page,"Limpiar filtros");
+ await fill(mobile.page,"Mínimo (ETH)","0,05");
+ await fill(mobile.page,"Máximo (ETH)","0.05");
+ assert.equal(await mobile.page.locator("#results article").count(),1);
+ await fill(mobile.page,"Mínimo (ETH)","0.050000000000000001");
+ await heading(mobile.page,"Revisa el precio");
+ await click(mobile.page,"Limpiar filtros");
+ await mobile.page.locator("#results article").nth(2).waitFor();
+ assert.equal(await mobile.page.locator("#results article").count(),3);
+ await verifyWidth(mobile.page);
 
  await go(buyer.page,"explorar");
  await heading(buyer.page,"Explora terrenos");
@@ -412,6 +422,7 @@ try {
  await status(buyer.page,"El servidor confirmó");
  const funded=await sessionApi(buyer.ctx,"/agreements/2");
  assert.equal(funded.state,"funded");
+ await buyer.page.locator("[data-expiry]").filter({hasText:"Tiempo restante"}).waitFor();
  await rpc.send("evm_setNextBlockTimestamp",[Number(funded.expiresAt)]);
  await rpc.send("evm_mine",[]);
  for(let i=0;i<20;i++){
@@ -419,12 +430,13 @@ try {
    if(state.actions.includes("expire"))break;
    await new Promise((done)=>setTimeout(done,400));
  }
- await go(buyer.page,"acuerdo/2");
+ await buyer.page.getByRole("button",{name:"Cerrar por vencimiento"}).waitFor({timeout:30000});
  await click(buyer.page,"Cerrar por vencimiento");
  await status(buyer.page,"El servidor confirmó");
  const refunded=await sessionApi(buyer.ctx,"/agreements/2");
  const contract=await market.getAgreement(2);
  assert.equal(refunded.state,"expired");
+ assert.equal(refunded.creditWei,"75000000000000000");
  assert.equal(contract.state,5n);
  const stored=await projection();
  assert.equal(stored.sales["2"].state,refunded.state);

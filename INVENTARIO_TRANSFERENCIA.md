@@ -2,11 +2,11 @@
 
 Corte histórico del 17 de diciembre de 2026. Para la instalación vigente consultar el [README](README.md).
 
-**Punto de relevo**. Trabajar en main. Usar Sepolia desde localhost y Hardhat solo en desarrollo. T-025 sigue pendiente de custodia y autorización. Consultar la [guía de pruebas](docs/evidencias/T025-preparacion.md).
+**Actualización del 19 de diciembre de 2026**. Para la demostración en esta PC ejecutar `npm.cmd run demo` y abrir el [pasaporte del NFT 1](http://127.0.0.1:13007/pasaporte/1). El [manifiesto V2](deployments/sepolia-v2.json) corresponde a la [venta de Valle de Moche](docs/evidencias/compraventa-sepolia-v2-1.md). Mantener Hardhat separado y conservar V1 como referencia histórica.
 
 ## 1. Estado de las nueve fases
 
-24 de 29 tareas completadas o verificadas. Fases 1 a 7 con todas sus tareas resueltas, fase 8 con dos de tres y fase 9 con cero de cuatro. RF-019 y RF-020 quedan fuera del MVP. Se conserva la distinción entre verificación local y demostración pública.
+El corte original registró 24 de 29 tareas completadas o verificadas. Desde entonces se verificaron los filtros de T-028 y se avanzó parcialmente en T-025 y T-029. RF-019 y RF-020 son complementos del MVP.
 
 ### Fase 1 · Configuración del proyecto
 
@@ -71,7 +71,7 @@ Corte histórico del 17 de diciembre de 2026. Para la instalación vigente consu
 |---|---|---|
 |T-023 · Ejecutar regresión integral y pruebas de seguridad|Prioridad obligatoria|Estado verificada localmente|
 |T-024 · Preparar y verificar contratos en Sepolia|Prioridad obligatoria|Estado completada el 16 de diciembre de 2026|
-|T-025 · Demostrar compraventa y devolución en Sepolia|Prioridad obligatoria|Pausada para [aprobación del rediseño](docs/evidencias/rediseno.md)|
+|T-025 · Demostrar compraventa y devolución en Sepolia|Prioridad obligatoria|Parcial. Venta V2 por 0,01 SepoliaETH confirmada. [Acuerdo 2 financiado](docs/evidencias/devolucion-sepolia-v2.md) por 0,075 SepoliaETH. Faltan cierre por vencimiento y retiro en Sepolia|
 
 ### Fase 9 · Documentación y demostración académica
 
@@ -79,8 +79,8 @@ Corte histórico del 17 de diciembre de 2026. Para la instalación vigente consu
 |---|---|---|
 |T-026 · Documentar instalación, uso, contratos y evidencias|Prioridad obligatoria|Estado pendiente|
 |T-027 · Preparar entrega y publicación autorizada|Prioridad obligatoria para publicar, condicionada a autorización|Estado pendiente|
-|T-028 · Añadir filtros de catálogo si el MVP está aprobado|Prioridad deseable|Estado pendiente|
-|T-029 · Permitir descarga opcional del QR|Prioridad opcional|Estado pendiente|
+|T-028 · Añadir filtros de catálogo si el MVP está aprobado|Prioridad deseable|Implementada y verificada localmente|
+|T-029 · Permitir descarga opcional del QR|Prioridad opcional|Descarga y lectura verificadas en PC. Falta contraste entre dispositivos|
 
 ## 2. Arquitectura y directorios
 
@@ -153,7 +153,8 @@ Los 33 nombres de `.env` coinciden con [.env.example](.env.example). No se certi
 |---|---|
 |Nueva local|`127.0.0.1:3306`, `predio_unico`, `prediounico_app`, `prediounico_migrator` según plantilla.|
 |Histórica T-020|33316, `.cache/mysql-8.4.13/data-phase5`, perfil `.cache/phase6/server.env`. No restaurarla como instancia nueva.|
-|Sepolia|3306, predio_unico_sepolia, predio_sep_app y predio_sep_mig. Configuración privada en .env.sepolia.|
+|Sepolia V2 activa|3306, predio_unico_sepolia_v2. Configuración privada en .env.sepolia-v2.|
+|Sepolia V1 histórica|3306, predio_unico_sepolia, predio_sep_app y predio_sep_mig. Configuración privada en .env.sepolia.|
 |Ensayos|Usar credenciales de prueba y esquemas temporales con nombres aleatorios. Ver README.|
 
 En Windows instalar MySQL 8.4.13 y agregar `bin` al PATH. Ejemplo para una instancia nueva con directorio inexistente y padre protegido. Ejecutar desde raíz. La inicialización genera una contraseña temporal en el registro privado, que se cambia mediante el cliente interactivo. No compartir ese registro. En otra terminal tras iniciar el servidor usar `mysql --connect-expired-password -h 127.0.0.1 -P 3306 -u root -p` y establecer la contraseña con `ALTER USER USER() IDENTIFIED BY '<nueva contraseña única>'` sustituyendo el marcador en privado. Omitir la inicialización si MySQL Installer ya creó el servicio.
@@ -197,7 +198,7 @@ npm run hardhat -- run scripts/deploy.js --network localhost --build-profile pro
 npm run start:hardhat
 ```
 
-El segundo comando despliega y vincula **solo en localhost**, verifica y reescribe `deployments/localhost.json` y las ABI en la copia. Revisar diferencias de ABI y conservar intacto el manifiesto Sepolia. `npm start` equivale al último comando. Abrir `http://127.0.0.1:3000`. Finalizar API y nodo con Ctrl+C. El nodo aleatorio de 20 cuentas pierde su estado al reiniciar. El manifiesto histórico no restaura una cadena. Regenerar despliegue, esquema y almacenamiento aislados como conjunto. Para probar con cuentas propias de MetaMask usar una billetera exclusiva de laboratorio, financiarla solo en 31337 y comprobar quién posee la administración local. El nodo no exporta automáticamente la cuenta administrativa a MetaMask. Para recorridos reproducibles sin claves originales preferir el ensayo aislado de la sección 10.
+El segundo comando despliega y vincula **solo en localhost**, verifica y reescribe `deployments/localhost.json` y las ABI en la copia. Revisar diferencias de ABI y conservar intacto el manifiesto Sepolia. `npm start` inicia Sepolia V2. Para Hardhat usar `npm run start:hardhat`. Abrir `http://127.0.0.1:3000`. Finalizar API y nodo con Ctrl+C. El nodo aleatorio de 20 cuentas pierde su estado al reiniciar. El manifiesto histórico no restaura una cadena. Regenerar despliegue, esquema y almacenamiento aislados como conjunto. Para probar con cuentas propias de MetaMask usar una billetera exclusiva de laboratorio, financiarla solo en 31337 y comprobar quién posee la administración local. El nodo no exporta automáticamente la cuenta administrativa a MetaMask. Para recorridos reproducibles sin claves originales preferir el ensayo aislado de la sección 10.
 
 ## 7. Servicios externos
 
@@ -221,7 +222,15 @@ Cuatro cuentas interactivas, dos autoridades de servidor y un inicializador. Las
 
 No promover compradores a roles internos. El bootstrap rechaza un administrador existente. El relevo de una cuenta web administrativa ya creada requiere acordar un procedimiento con el titular, sin editar roles directamente en SQL. Verificar las firmas de cambio de billetera y cerrar sesiones antiguas. Mantener acceso al titular original hasta resolver todos los activos y créditos. Para las dos autoridades inmutables conservar el backend bajo custodia o autorizar una inyección segura de las claves originales al proceso de confianza. Sin ellas la nueva instalación no puede emitir las firmas compatibles. No compartir semillas ni importar cuentas ajenas en Codex.
 
-## 9. Contratos definitivos de Ethereum Sepolia
+## 9. Contratos de Ethereum Sepolia
+
+### V2 activa
+
+Usar `npm run test:sepolia` para consultar los dos RPC. Los siete recibos de la primera operación coinciden con MySQL.
+
+Etherscan confirmó **Pass - Verified** para [PredioNFT V2](https://sepolia.etherscan.io/address/0x08b4A11eF292Ae7EEA62f3316aE7dbcb3f8d21eF#code) y [PredioMarketplace V2](https://sepolia.etherscan.io/address/0x56F0c797D13A97DD714A1104831387f57c58747b#code). La recompilación con Solidity 0.8.34 y los argumentos del manifiesto V2 reprodujo los datos de creación de ambos contratos. Se contrastó también el hash del código desplegado con dos RPC. No se redesplegó ningún contrato.
+
+### V1 histórica
 
 [Manifiesto](deployments/sepolia.json) y [evidencia T-024](docs/evidencias/despliegue-sepolia.md). Ambas fuentes figuran verificadas en Etherscan. Referencia documental, sin consulta nueva.
 
@@ -231,7 +240,7 @@ No promover compradores a roles internos. El bootstrap rechaza un administrador 
 |PredioMarketplace|[0xa375826758F9562debcacEd1EC2521B145Ed166a](https://sepolia.etherscan.io/address/0xa375826758F9562debcacEd1EC2521B145Ed166a#code) · 12351603|[Creación](https://sepolia.etherscan.io/tx/0x3d1440088d416e2594f7b16f9786ea288d4151d728ce33bea9e3c49b1f1f759d)|
 |MarketplaceBound|12351606|[Enlace](https://sepolia.etherscan.io/tx/0x5565f491e2c91810c67e34d0302aeaa7f87cbf38b31374fc53e12091018c0cea)|
 
-Ejecutar `npm run test:sepolia` para contrastar el cursor, los contratos y las autoridades con dos RPC.
+Para contrastar el despliegue histórico usar `npm run test:sepolia-v1` con el perfil correspondiente.
 
 ## 10. Comandos de pruebas
 
@@ -262,6 +271,14 @@ Remove-Item Env:PREDIO_MOBILE
 
 ## 11. Regresión tras la limpieza
 
+### Resultados del 19 de diciembre
+
+- Sepolia V2. Acceso y saldos de los cuatro roles. Dos RPC confirmaron los siete recibos y el bloque de MySQL. El comprador conserva el NFT 1 en MetaMask y el vendedor retiró su crédito.
+- Laboratorio Hardhat. Los cuatro roles completaron la venta de 0,050 ETH de prueba y la devolución de 0,075 con otro NFT. El reloj se adelantó solo en Hardhat. El comprador retiró el reembolso y el vendedor conservó el segundo NFT.
+- Pasaron 40 pruebas Mocha, 14 de API con MySQL, 19 de Node y 120 combinaciones de navegación. El PNG del QR abrió la misma ficha tras decodificarlo. Se comprobó la imagen de los metadatos en el navegador.
+
+### Antecedentes del 17 de diciembre
+
 Según [auditoría del 17 de diciembre](docs/evidencias/limpieza-interfaz.md) y [rediseño](docs/evidencias/rediseno.md), sin repetir pruebas para este inventario.
 
 - Chrome con sesiones simuladas, portada y cuatro roles, 24 entradas × 5 anchos (360, 720, 721, 820 y 1440 px), 120 combinaciones sin errores de consola ni solicitudes inesperadas. Redirección, rutas ajenas, menú y Escape cubiertos.
@@ -274,6 +291,10 @@ Según [auditoría del 17 de diciembre](docs/evidencias/limpieza-interfaz.md) y 
 
 ### T-025 · Depende de T-024
 
+Para exponer el vencimiento en clase, ejecutar `npm run demo:vencimiento` y abrir [el laboratorio local](http://127.0.0.1:13010). Se comprobó el rechazo un segundo antes, la habilitación en el instante límite, el cierre, el retiro y la titularidad del vendedor. Este ensayo de Hardhat en memoria es independiente de la conciliación con MySQL y Etherscan en Sepolia.
+
+Los pasos siguientes conservan el protocolo original. La venta de 0,01 SepoliaETH permite demostrar el flujo. El importe de 0,050 se ensayó solo en Hardhat. El acuerdo 2 de Las Palmeras ya tiene depósito en Sepolia. Continuar en el paso 4 al vencer el 20/12/2026 a las 04:41 de Lima, según la hora de bloque. No liquidar, volver a depositar ni cambiar el plazo global.
+
 1. Obtener aprobación de interfaces y permiso expreso de reanudación y operaciones. Confirmar custodia, origen público, perfiles, red, saldos para importes más gas, permisos, sesiones y estado previo de acuerdos. Ante un fallo parcial cotejar primero hashes, recibos y eventos.
 2. Crear solo los usuarios que falten según sección 8. Vincular las cuatro billeteras, confirmar autorización vigente del validador. Usar interfaz y MetaMask, con intervención del titular en cada firma.
 3. Venta. Registrar predio ficticio, asignar y validar, emitir NFT al vendedor, publicar, solicitar como comprador y aceptar como vendedor. Comprobar términos y plazo. Depositar exactamente 0,050 SepoliaETH (50000000000000000 wei), liquidar antes del vencimiento, confirmar NFT del comprador, crédito del vendedor y retiro único.
@@ -281,12 +302,12 @@ Según [auditoría del 17 de diciembre](docs/evidencias/limpieza-interfaz.md) y 
 5. Contrastar Alchemy, PublicNode y Etherscan con pasaportes, montos, direcciones, recibos, estados, titulares, comisiones y créditos. Conciliar pasivos y saldo del mercado sin fondos indebidos ni doble retiro. Mantener pruebas de reorganización en fixtures o local.
 6. Contrastar localmente los pasaportes y el historial. Registrar la venta y la devolución según la [guía de T-025](docs/evidencias/T025-preparacion.md). El cierre requiere aceptación humana.
 
-### Fase 9 · Sin iniciar
+### Fase 9 · En curso
 
 - **T-026** tras T-025. README, `docs/INSTALLATION.md`, `USER-GUIDE.md`, `CONTRACTS.md` y `DEMO.md` en docs, Mermaid, trazabilidad y evidencias saneadas. Reproducir en instalación limpia con otro integrante, explicar permisos, eventos, ERC-721 y proveedor/firmante de la PARTE 8.
 - **T-027** tras T-026. Revisar exclusiones, staging, datos personales, hashes y remoto exacto. Registrar autorización explícita antes de commits y publicación. Conservar entrega local si falta.
-- **T-028** tras T-025 y aprobación de MVP y alcance. Zona ficticia y rango en wei, vacíos, limpieza y paginación. Revisar catálogo y rutas existentes antes de implementar. Probar límites y ausencia de omisiones, RF-019 y CA-18.
-- **T-029** tras T-025 si se incluye. Reutilizar QR y URL pública para descarga, probar API y escanear en dos dispositivos contra la misma ficha, RF-020 y CA-19.
+- **T-028**. Se verificaron zona, rango inclusivo en wei, vacíos, limpieza y paginación sin omisiones, RF-019 y CA-18.
+- **T-029**. Se verificó la descarga y lectura del QR en la PC. Queda el escaneo en dos dispositivos, RF-020 y CA-19. La dirección 127.0.0.1 apunta al propio dispositivo que la abre.
 
 ## 13. ZIP recomendado
 

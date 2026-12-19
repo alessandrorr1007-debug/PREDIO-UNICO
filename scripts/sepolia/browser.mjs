@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "../../.cache/browser/node_modules/playwright-core/index.mjs";
 import { formatEther, getAddress } from "ethers";
 
-const origin = "http://127.0.0.1:13007";
+const origin = process.argv.includes("--preview") ? "http://127.0.0.1:13009" : "http://127.0.0.1:13007";
 const { TEST_EMAIL, TEST_PASSWORD, TEST_ROLE } = process.env;
 assert(TEST_EMAIL && TEST_PASSWORD && ["admin","validator","seller","buyer"].includes(TEST_ROLE));
 const browser = await chromium.launch({ channel: "chrome", headless: true });

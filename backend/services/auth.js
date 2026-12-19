@@ -72,7 +72,7 @@ export async function lockUser(db, req) {
   return user;
 }
 
-export function rateLimit(limit, windowMs) {
+export function rateLimit(limit, windowMs, keyFor = req => req.ip) {
   const entries = new Map();
   let sweepAt = 0;
   return (req, _res, next) => {
@@ -81,7 +81,7 @@ export function rateLimit(limit, windowMs) {
       for (const [key, item] of entries) if (item.until <= now) entries.delete(key);
       sweepAt = now + windowMs;
     }
-    const key = req.ip;
+    const key = keyFor(req);
     let item = entries.get(key);
     if (!item || item.until <= now) {
       item = { count: 0, until: now + windowMs };

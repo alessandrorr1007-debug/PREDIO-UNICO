@@ -15,6 +15,7 @@ function eventRow(event) {
   return `<li><div class="section-head"><h3>${h(names[event.kind])}</h3>
     <time datetime="${instant.toISOString()}">${date.format(instant)}</time></div>
     <p>Bloque ${event.block} · Evento ${event.index}</p>
+    ${event.holder ? `<p>Titular tras la operación <code>${h(event.holder)}</code></p>` : ""}
     <details><summary>Comprobar transacción</summary>
     <dl><dt>Hash</dt><dd><code>${h(event.hash)}</code></dd>
     <dt>Contrato emisor</dt><dd><code>${h(event.contract)}</code></dd></dl>${link}</details></li>`;
@@ -23,6 +24,7 @@ function eventRow(event) {
 export function renderPassport(p) {
   if (!p) return '<section class="empty"><h1>Pasaporte no disponible</h1><p>No se encontró un NFT emitido para esta ficha.</p><a href="/#explorar">Volver al catálogo</a></section>';
   const base = "/api/v1/passports/"+p.tokenId;
+  const owner = p.events.findLast(event => event.holder)?.holder;
   return `<div class="passport-body" data-id="${h(p.id)}">
     <p class="feedback pending" role="status" id="delayed" ${p.stale?"":"hidden"}>Verificación pendiente. Se muestra la última lectura guardada. Los eventos pueden cambiar.</p>
     <section class="passport-card">
@@ -32,10 +34,16 @@ export function renderPassport(p) {
         <dl class="facts"><div><dt>Zona</dt><dd>${h(p.zone)}</dd></div>
         <div><dt>Área</dt><dd>${h(p.area)} m²</dd></div>
         <div><dt>Red</dt><dd>${p.network} · ${p.chainId}</dd></div>
-        <div><dt>Contrato ERC-721</dt><dd><code>${h(p.contract)}</code></dd></div></dl>
+        <div><dt>Contrato ERC-721</dt><dd><code>${h(p.contract)}</code></dd></div>
+        ${owner ? `<div><dt>${p.stale ? "Último titular registrado" : "Titular actual del NFT"}</dt><dd><code>${h(owner)}</code></dd></div>` : ""}</dl>
+        ${p.chainId===11155111 ? `<details><summary>Ver el NFT en MetaMask</summary>
+        <p>Selecciona Sepolia y la cuenta titular. En NFT, elige importar, pega el contrato ERC-721 de esta ficha e introduce el identificador ${h(p.tokenId)}. La ficha y sus metadatos solo se sirven en esta PC.</p>
+        <a href="https://sepolia.etherscan.io/nft/${h(p.contract)}/${h(p.tokenId)}" target="_blank" rel="noopener noreferrer">Ver NFT en Sepolia Etherscan</a></details>` : ""}
       </div>
       <aside><img src="${base}/qr" width="192" height="192" alt="Código QR del pasaporte del NFT ${p.tokenId}">
         <strong>Escanea para abrir</strong>
+        <a class="button secondary" href="${base}/qr" download="predio-${p.chainId}-${p.tokenId}.png">Descargar QR</a>
+        ${/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(p.url) ? "<small>Este QR abre la ficha en la PC que ejecuta PredioÚnico.</small>" : ""}
         <a href="/metadata/${p.tokenId}">Metadatos ERC-721</a></aside>
     </section>
     <section class="panel timeline"><h2>Historial del NFT</h2>

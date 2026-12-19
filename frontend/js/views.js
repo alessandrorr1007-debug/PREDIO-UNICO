@@ -1,12 +1,13 @@
 import {dashboard,permitted,chooseRole,labels} from "./workspace.js";
 import { api, escape as h, route, segment as s } from "./api.js";
 import { eth, walletState, networkName, explorerTx } from "./web3.js";
+import { loadCatalog } from "./catalog.js";
 
 export const states = {
  draft:"Borrador",review:"En revisión",observed:"Observado",rejected:"Rechazado",approved:"Aprobado",available:"Disponible",
  reserved:"Reservado",closed:"Cerrado",pending:"Pendiente",signing:"En firma",accepted:"Aceptada",withdrawn:"Retirada",
  superseded:"Sin vigencia",waiting:"Por financiar",funded:"Financiado",settled:"Liquidado",cancelled:"Cancelado",expired:"Vencido",
- confirmed:"Confirmada",failed:"Fallida",unverified:"Por verificar",reorganized:"Inclusión reorganizada",replaced:"Reemplazada",
+ confirmed:"Confirmada",failed:"Fallida",unverified:"Por verificar",unrelated:"Sin vinculación comprobada",reorganized:"Inclusión reorganizada",replaced:"Reemplazada",
 };
 export const operations = {deposit:"Depositar",settle:"Liquidar",cancel:"Cancelar acuerdo",expire:"Cerrar por vencimiento",withdraw:"Retirar crédito"};
 export const date = (n) => new Date(Number(n)*1000).toLocaleString("es-PE");
@@ -102,7 +103,11 @@ function expediente(data, review) {
  ${review&&data.state==="review"?form("decision",hidden("version",version)+
  '<label>Resultado<select name="decision"><option value="approved">Aprobar</option><option value="observed">Solicitar subsanación</option><option value="rejected">Rechazar</option></select></label>'+
  area("reason","Motivo")+'<label>Si existe coincidencia, explica por qué es un predio distinto<textarea name="aliasResolution" maxlength="1000"></textarea></label>',"Registrar decisión",data.id):""}
- ${review&&data.state==="approved"?`<div class="row">${btn("Registrar aprobación en cadena","approval",{id:data.id,version},"")}${btn("Emitir NFT","mint",{id:data.id,version})}</div><p class="subtle">Emite después de que el servidor confirme la aprobación en cadena.</p>`:""}</section>
+ ${stale(data.stale)}
+ ${data.tokenId?`<p>Se emitió el NFT #${h(data.tokenId)}.</p>${passport(data.tokenId)}`:
+   review&&data.state==="approved"&&!data.stale?
+   (data.approvedOnChain?`<p>Aprobación confirmada en cadena.</p>${btn("Emitir NFT","mint",{id:data.id,version},"")}`:
+    btn("Registrar aprobación en cadena","approval",{id:data.id,version},"")):""}</section>
  <section class="panel"><h2>Documentos privados</h2>${data.documents.length?data.documents.map((doc)=>`<div class="record"><a href="/api/v1/documents/${s(doc.id)}">Descargar PDF · versión ${h(doc.version)}</a><span>${Math.ceil(doc.bytes/1024)} KB</span></div>`).join(""):"<p>Sin PDF adjuntos.</p>"}
  ${!review&&data.state==="draft"?form("document",hidden("version",version)+field("document","PDF de hasta 10 MiB",'type="file" accept="application/pdf,.pdf" required'),"Cargar PDF",data.id)+
  `<p class="row">${btn("Enviar a revisión","submit-property",{id:data.id,version},"")}</p>`:""}
@@ -161,18 +166,21 @@ export async function content({name,id},ctx) {
  if(user?.role==="unassigned")return head("Elige tu perfil","Esta elección se guarda una sola vez para tu cuenta.")+form("profile",chooseRole,"Guardar perfil");
  if(user&&!permitted(user.role,name)) return head("Acceso restringido","Tu cuenta no tiene permisos para esta sección.")+link("Mi cuenta","panel");
  if (name==="inicio") {
-   const result=await api("/listings").catch(()=>null);
+   const result=await loadCatalog(api,3).catch(()=>null);
    return home(result?.listings||[])+(result?stale(result.stale):'<p class="feedback error">El catálogo no está disponible temporalmente.</p>');
  }
  if (name==="explorar") {
-   const data=await api("/listings");
+   const data=await loadCatalog();
    ctx.listings=data.listings;
    const zones=[...new Set(data.listings.map((item)=>item.zone))].sort();
    return head("Explora terrenos","Compara zonas, superficies y precios en ETH de prueba.")+stale(data.stale)+
    `<form id="filters" class="filters"><label>Buscar terreno<input name="search" type="search" placeholder="Nombre o ubicación"></label>
    <label>Zona<select name="zone"><option value="">Todas</option>${zones.map((zone)=>`<option>${h(zone)}</option>`).join("")}</select></label>
-   <label>Estado<select name="state"><option value="">Todos</option><option value="available">Disponible</option><option value="reserved">Reservado</option></select></label></form>
-   <div id="results" class="grid" aria-live="polite">${data.listings.length?data.listings.map(land).join(""):empty("Sin terrenos disponibles")}</div>`;
+   <label>Estado<select name="state"><option value="">Todos</option><option value="available">Disponible</option><option value="reserved">Reservado</option></select></label>
+   <label>Mínimo (ETH)<input name="min" inputmode="decimal" placeholder="0" maxlength="79"></label>
+   <label>Máximo (ETH)<input name="max" inputmode="decimal" placeholder="Sin límite" maxlength="79"></label>
+   <button type="reset" class="button secondary">Limpiar filtros</button></form>
+   <div id="results" class="grid" aria-live="polite"></div><div class="row" id="pagination"></div>`;
  }
  if (name==="terreno"&&ids.test(id)) {
    const item=await api("/listings/"+s(id));
@@ -204,7 +212,10 @@ export async function content({name,id},ctx) {
    return head("Acuerdo "+id,"El servidor verifica la inclusión y el estado de la operación.")+stale(item.stale)+
    `<section class="panel form-panel details">${tag(item.state)}<h2>${money(item.priceWei)}</h2><p>NFT ${h(item.tokenId)} · Vence el ${h(date(item.expiresAt))}</p>
    ${passport(item.tokenId)}<p>Vendedor: <code>${h(item.seller)}</code><br>Comprador: <code>${h(item.buyer)}</code></p><p>Tu crédito: ${money(item.creditWei)}</p>
-   <div class="row">${item.actions.map((action)=>btn(operations[action],action==="withdraw"?"withdraw":"agreement-action",{id,operation:action},"")).join("")}</div></section>`;
+   ${["waiting","funded"].includes(item.state)?`<p data-expiry="${h(item.expiresAt)}" data-state="${h(item.state)}" data-stale="${Boolean(item.stale)}" data-block-time="${h(item.blockTime)}"></p>
+   <p class="subtle">${item.state==="funded"?"Al liquidar, el comprador recibe el NFT y el vendedor obtiene el crédito. Si vence, cierra el acuerdo y el comprador podrá retirar su depósito.":"Deposita antes del vencimiento. Si vence sin depósito, se puede cerrar sin mover fondos."}</p>`:""}
+   ${item.state==="expired"?"<p>Acuerdo vencido. El NFT permanece con el vendedor. Si se depositó, el crédito corresponde al comprador.</p>":""}
+   <div class="row">${item.actions.map((action)=>btn(operations[action],action==="withdraw"?"withdraw":"agreement-action",{id,operation:action},"")).join("")}${btn("Actualizar estado","reload")}</div></section>`;
  }
  if (name==="validador"&&!user.wallet)return head("Validación institucional","Vincula tu billetera para acceder a los expedientes.")+link("Gestionar billetera","billetera");
  if (name==="validador") return head("Validación institucional","Consulta y decide sobre expedientes asignados a tu cuenta.")+

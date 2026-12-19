@@ -64,15 +64,16 @@ export async function transact(options, report) {
   }
   report("Recibo detectado. Esperando la verificación del servidor.", "pending");
   await api("/transactions", "POST", { hash: tx.hash }).catch(() => {});
-  for (let i = 0; i < 12; i++) {
+  const attempts = chainId === 11155111 ? 20 : 12;
+  for (let i = 0; i < attempts; i++) {
     const status = await api("/transactions/" + segment(tx.hash)).catch(() => null);
-    if (["confirmed", "failed"].includes(status?.state)) {
+    if (["confirmed", "failed", "unrelated"].includes(status?.state)) {
       item.state = status.state;
       item.wasConfirmed = status.state === "confirmed";
       remember(user, item);
       return item;
     }
-    await sleep(1400);
+    if (i+1 < attempts) await sleep(chainId === 11155111 ? 3000 : 1400);
   }
   return item;
 }
