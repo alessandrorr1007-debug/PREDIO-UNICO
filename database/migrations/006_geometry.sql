@@ -1,0 +1,1 @@
+ALTER TABLE property_versions ADD COLUMN geometry JSON NULL, ADD COLUMN area_calc DECIMAL(14,2) NULL, ADD COLUMN perimeter_m DECIMAL(14,2) NULL, ADD COLUMN geometry_hash BINARY(32) NULL

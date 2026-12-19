@@ -8,6 +8,7 @@ import { accountAdmin, auth, authRoutes, loadSession, lockUser, rateLimit, role 
 import { walletRoutes } from "./routes/wallet.js";
 import { documentRoutes, propertyRoutes, reviewAdmin, reviewRoutes } from "./routes/properties.js";
 import { agreementRoutes, listingRoutes, requestRoutes } from "./routes/market.js";
+import { geometryRoutes } from "./routes/geometry.js";
 
 const projectFile = (path) => fileURLToPath(new URL("../" + path, import.meta.url));
 
@@ -47,6 +48,7 @@ export function createApp({ pool, config, chain }) {
   api.get("/me", auth, (req, res) => res.json(req.user));
   api.use("/wallet", walletRoutes(pool, config, chain));
   api.use("/properties", propertyRoutes(pool, config, chain));
+  api.use("/geometry", geometryRoutes(pool, config, chain));
   api.use("/documents", documentRoutes(pool, config, chain));
   api.use("/review", reviewRoutes(pool, chain));
   api.use("/listings", listingRoutes(pool, chain));
