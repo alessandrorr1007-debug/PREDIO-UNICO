@@ -94,7 +94,36 @@ function properties(data,listings,onlyListings) {
 
 }
 
-function expediente(data, review) {
+export const docKinds={titulo:"Título",plano:"Plano",memoria:"Memoria descriptiva",identidad:"Identidad",colindancias:"Colindancias"};
+const checkLabels={documental:"Verificación documental",geografica:"Verificación geográfica",identidad:"Identidad del solicitante",colindancias:"Colindancias"};
+const docDecision={aceptado:"Aceptado",observado:"Observado",subsanado:"Subsanado"};
+const kindSelect=`<label>Tipo de documento<select name="kind" required>${Object.entries(docKinds).map(([k,l])=>`<option value="${k}">${h(l)}</option>`).join("")}</select></label>`;
+
+function documentRecord(doc,review,property) {
+ const meta=`${h(docKinds[doc.kind]||"Sin clasificar")} · ${Math.ceil(doc.bytes/1024)} KB${doc.sha256?` · SHA-256 <code title="${h(doc.sha256)}">${h(doc.sha256.slice(0,10))}…</code>`:""}`;
+ const mark=doc.decision?`<span class="tag ${doc.decision==="observado"?"warning":""}">${h(docDecision[doc.decision]||doc.decision)}</span>`:"";
+ const controls=review&&property.state==="review"?`<div class="row">${btn("Aceptar","doc-accept",{id:property.id,doc:doc.id,version:property.current_version},"")}</div>`+
+ form("doc-observe",hidden("doc",doc.id)+hidden("version",property.current_version)+area("reason","Motivo de la observación"),"Observar documento",property.id):"";
+ return `<div class="record"><p><a href="/api/v1/documents/${s(doc.id)}">Descargar PDF · v${h(doc.version)}</a><br>${meta}</p>${mark}</div>${controls}`;
+}
+
+function checklistPanel(data,checklist) {
+ if(!checklist)return "";
+ const required=Object.keys(docKinds);
+ const pending=required.filter((k)=>!checklist.accepted.includes(k));
+ const items=Object.entries(checkLabels).map(([item,label])=>{
+   const saved=checklist.items.find((x)=>x.item===item)||{};
+   return `<label class="check"><input type="checkbox" name="chk_${item}"${saved.checked?" checked":""}> ${h(label)}</label>`+
+   field("note_"+item,"Nota (opcional)",`maxlength="500" value="${h(saved.note||"")}"`);
+ }).join("");
+ return `<section class="panel"><h2>Lista de verificación</h2>
+ <p class="feedback ${checklist.complete?"success":"pending"}">${checklist.complete?"Checklist completo: la aprobación está habilitada.":"Completa los controles y acepta los cinco documentos antes de aprobar."}</p>
+ <p class="subtle">Documentos aceptados: ${required.map((k)=>`${h(docKinds[k])} ${checklist.accepted.includes(k)?"✓":"—"}`).join(" · ")}</p>
+ ${pending.length?`<p class="feedback pending">Faltan por aceptar: ${pending.map((k)=>h(docKinds[k])).join(", ")}.</p>`:""}
+ ${form("checklist",hidden("version",data.current_version)+items,"Guardar verificación",data.id)}</section>`;
+}
+
+function expediente(data, review, checklist) {
  const version=data.current_version;
  const editable=!review&&data.state==="draft";
  const mapBlock=`<section class="panel estate-panel"><h2>Delimitación del terreno</h2>`+
@@ -114,10 +143,10 @@ function expediente(data, review) {
    review&&data.state==="approved"&&!data.stale?
    (data.approvedOnChain?`<p>Aprobación confirmada en cadena.</p>${btn("Emitir NFT","mint",{id:data.id,version},"")}`:
     btn("Registrar aprobación en cadena","approval",{id:data.id,version},"")):""}</section>
- <section class="panel"><h2>Documentos privados</h2>${data.documents.length?data.documents.map((doc)=>`<div class="record"><a href="/api/v1/documents/${s(doc.id)}">Descargar PDF · versión ${h(doc.version)}</a><span>${Math.ceil(doc.bytes/1024)} KB</span></div>`).join(""):"<p>Sin PDF adjuntos.</p>"}
- ${!review&&data.state==="draft"?form("document",hidden("version",version)+field("document","PDF de hasta 10 MiB",'type="file" accept="application/pdf,.pdf" required'),"Cargar PDF",data.id)+
- `<p class="row">${btn("Enviar a revisión","submit-property",{id:data.id,version},"")}</p>`:""}
- <h3>Decisiones</h3>${data.decisions.length?data.decisions.map((item)=>`<div class="record"><p>${tag(item.decision)} · v${h(item.version)}<br>${h(item.reason)}</p></div>`).join(""):"<p>Sin decisiones registradas.</p>"}</section></div>`+mapBlock;
+ <section class="panel"><h2>Documentos privados</h2>${data.documents.length?data.documents.map((doc)=>documentRecord(doc,review,data)).join(""):"<p>Sin PDF adjuntos.</p>"}
+ ${!review&&data.state==="draft"?form("document",hidden("version",version)+kindSelect+field("document","PDF de hasta 10 MiB",'type="file" accept="application/pdf,.pdf" required'),"Cargar PDF",data.id)+
+ `<p class="subtle">Adjunta los cinco tipos clasificados antes de enviar a revisión.</p><p class="row">${btn("Enviar a revisión","submit-property",{id:data.id,version},"")}</p>`:""}
+ <h3>Decisiones</h3>${data.decisions.length?data.decisions.map((item)=>`<div class="record"><p>${tag(item.decision)} · v${h(item.version)}<br>${h(item.reason)}</p></div>`).join(""):"<p>Sin decisiones registradas.</p>"}</section></div>`+mapBlock+(review?checklistPanel(data,checklist):"");
 }
 
 function recentTransactions(receipts) {
@@ -218,7 +247,12 @@ export async function content({name,id},ctx) {
  }
  if (name==="mis-predios") return properties(...await Promise.all([api("/properties/mine"),api("/listings/mine")]));
  if (name==="registro-predio") return draft();
- if (["expediente","revision"].includes(name)&&ids.test(id)) return expediente(await api("/properties/"+s(id)),name==="revision");
+ if (["expediente","revision"].includes(name)&&ids.test(id)) {
+   const review=name==="revision";
+   const [property,checklist]=await Promise.all([api("/properties/"+s(id)),
+     review?api("/review/"+s(id)+"/checklist").catch(()=>null):null]);
+   return expediente(property,review,checklist);
+ }
  if (["solicitudes","ventas","creditos","acuerdos","mis-compras"].includes(name)) return sales(...await Promise.all([api("/requests/mine"),api("/agreements"),refreshHistory(user)]),name);
  if (name==="acuerdo"&&/^[1-9][0-9]{0,77}$/.test(id)) {
    const item=await api("/agreements/"+s(id));
