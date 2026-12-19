@@ -29,3 +29,13 @@ desde el Android. La respuesta HTTP 200 contenía al vendedor y el bloque
 12369721. La ruta privada de sesión devolvió 404. No se utilizó la cámara.
 El pasaporte completo sin API devolvió 503. Los dos NFT consultados
 devuelven URI de metadatos locales al dispositivo que las abre.
+
+## Segundo control del 19 de diciembre de 2026 a las 11:50 de Lima
+
+La consulta de solo lectura `npm run demo:devolucion` confirmó la coincidencia
+de MySQL y dos RPC de Sepolia en el bloque 12370727. Se verificaron los
+recibos de aceptación y depósito de la tabla. El acuerdo seguía financiado,
+el NFT 2 pertenecía al vendedor y el crédito del comprador era de 0 wei.
+Quedaban 60648 segundos de tiempo de bloque para el vencimiento.
+Este control acredita el estado previo al cierre. Quedan pendientes los
+recibos de vencimiento y retiro y la comprobación posterior de titularidad.

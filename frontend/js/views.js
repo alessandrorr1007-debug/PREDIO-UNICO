@@ -2,6 +2,7 @@ import {dashboard,permitted,chooseRole,labels} from "./workspace.js";
 import { api, escape as h, route, segment as s } from "./api.js";
 import { eth, walletState, networkName, explorerTx } from "./web3.js";
 import { loadCatalog } from "./catalog.js";
+import { walletCodes } from "./wallet-qr.js";
 
 export const states = {
  draft:"Borrador",review:"En revisión",observed:"Observado",rejected:"Rechazado",approved:"Aprobado",available:"Disponible",
@@ -199,9 +200,12 @@ export async function content({name,id},ctx) {
  }
  if(name==="publicaciones")return properties(null,await api("/listings/mine"),true);
  if (name==="billetera") {
-   const history=chain?.chainId===11155111 ? recentTransactions(await refreshHistory(user)) : "";
+   const [history,codes]=await Promise.all([
+     chain?.chainId===11155111 ? refreshHistory(user).then(recentTransactions) : "",
+     walletCodes(user,chain?.chainId,api)
+   ]);
    return head("Mi billetera","Conecta MetaMask para verificar tu dirección y autorizar operaciones de prueba.")+
-     `<section class="panel form-panel details" id="wallet-state">${walletMarkup(user,chain?.chainId,oldProof)}</section>`+history;
+     `<section class="panel form-panel details wallet-layout"><div id="wallet-state">${walletMarkup(user,chain?.chainId,oldProof)}</div>${codes}</section>`+history;
  }
  if (name==="mis-predios") return properties(...await Promise.all([api("/properties/mine"),api("/listings/mine")]));
  if (name==="registro-predio") return draft();

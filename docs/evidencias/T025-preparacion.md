@@ -1,5 +1,7 @@
 # T-025 · Preparación de venta y devolución en Sepolia
 
+Registro histórico de V1. Para el estado actual consulta la [venta V2](compraventa-sepolia-v2-1.md) y la [devolución V2](devolucion-sepolia-v2.md).
+
 **Estado al bloque 12 366 171** · Solo lectura. Dos RPC coincidieron con el hash
 del cursor MySQL de integración. Los contratos coinciden con el código y los
 enlaces del [manifiesto](../../deployments/sepolia.json). Ambos mantienen

@@ -13,11 +13,10 @@ El registro público solo crea cuentas comerciales. Las cuentas institucionales 
 
 ### Inicialización
 
-1. Seleccionar el entorno aislado y comprobar el host, puerto, esquema y usuario de aplicación. Sepolia utiliza 127.0.0.1, puerto 3306 y esquema predio_unico_sepolia. No usar la cuenta de migración.
-2. Proporcionar al proceso de inicialización `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` desde un entorno privado efímero. Usar una contraseña aleatoria única de 12 a 128 caracteres. No incluir el secreto en la línea de comandos, registros, archivos versionados o entorno del servidor.
-3. Para el perfil Sepolia ejecutar `node --env-file=.env.sepolia scripts/bootstrap-admin.js` sin variables DB heredadas de otro perfil. El procedimiento valida el correo, aplica scrypt con sal aleatoria y usa un bloqueo exclusivo y una transacción con auditoría. Si existe un administrador o el correo ya está registrado, no convierte la cuenta. Descartar las variables de inicialización al terminar.
-4. Iniciar sesión, comprobar la red y vincular la cuenta administrativa del manifiesto mediante la firma del reto. Un rol en la aplicación no concede autoridad sobre el contrato.
-5. En Administración crear al validador con un correo nuevo y una contraseña única, que debe entregarse en privado. El validador inicia sesión y vincula su propia dirección. El administrador comprueba la dirección y autoriza en cadena con MetaMask. Esperar el permiso vigente antes de asignar expedientes. La suspensión local invalida sesiones, la revocación en cadena requiere una operación independiente.
+1. Sigue el [alta inicial de V2](INSTALLATION.md#3-elegir-una-sola-ruta-de-datos) con la cuenta de aplicación del esquema `predio_unico_sepolia_v2`. Si existe un administrador o el correo ya está registrado, el procedimiento no convierte la cuenta.
+
+2. Iniciar sesión, comprobar la red y vincular la cuenta administrativa del manifiesto mediante la firma del reto. Un rol en la aplicación no concede autoridad sobre el contrato.
+3. En Administración crear al validador con un correo nuevo y una contraseña única, que debe entregarse en privado. El validador inicia sesión y vincula su propia dirección. El administrador comprueba la dirección y autoriza en cadena con MetaMask. Esperar el permiso vigente antes de asignar expedientes. La suspensión local invalida sesiones, la revocación en cadena requiere una operación independiente.
 
 La API exige sesión administrativa para `POST /api/v1/admin/validators`. Solo admite correo y contraseña. Se retiró el cambio de perfil institucional por PATCH. Las cuentas comerciales y las autorizaciones del contrato se comprueban por separado.
 
@@ -45,7 +44,7 @@ El administrador gestiona cuentas, validadores y asignaciones. El validador acce
 
 Los contratos siguen aplicando sus reglas por dirección y estado. Los perfiles son permisos de la aplicación y no modifican las funciones públicas de Ethereum. Se conserva el derecho contractual del beneficiario a retirar su saldo.
 
-## Migración
+## Migración histórica de Hardhat
 
 1. Respaldar MySQL y guardar el registro local de Hardhat antes de actualizar una instalación anterior.
 2. Aplicar las migraciones pendientes con `npm run db:migrate` y la cuenta de migración. Las instalaciones nuevas usan el aprovisionamiento habitual.

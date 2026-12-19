@@ -6,7 +6,7 @@ Corte histórico del 17 de diciembre de 2026. Para la instalación vigente consu
 
 ## 1. Estado de las nueve fases
 
-El corte original registró 24 de 29 tareas completadas o verificadas. Desde entonces se verificaron los filtros de T-028 y se avanzó parcialmente en T-025 y T-029. RF-019 y RF-020 son complementos del MVP.
+Al 19 de diciembre de 2026 se completaron 26 de 29 tareas (89,7 %), incluidos los filtros de T-028 y el QR de T-029. Quedan abiertas T-025, T-026 y T-027. RF-019 y RF-020 son complementos del MVP.
 
 ### Fase 1 · Configuración del proyecto
 
@@ -77,10 +77,10 @@ El corte original registró 24 de 29 tareas completadas o verificadas. Desde ent
 
 |Tarea|Prioridad|Estado literal|
 |---|---|---|
-|T-026 · Documentar instalación, uso, contratos y evidencias|Prioridad obligatoria|Estado pendiente|
+|T-026 · Documentar instalación, uso, contratos y evidencias|Prioridad obligatoria|Documentación preparada. [Pruebas y evidencias](docs/evidencias/T026-validacion.md). Faltan la reproducción independiente y el cierre de T-025|
 |T-027 · Preparar entrega y publicación autorizada|Prioridad obligatoria para publicar, condicionada a autorización|Estado pendiente|
 |T-028 · Añadir filtros de catálogo si el MVP está aprobado|Prioridad deseable|Implementada y verificada localmente|
-|T-029 · Permitir descarga opcional del QR|Prioridad opcional|Descarga y lectura verificadas en PC. Falta contraste entre dispositivos|
+|T-029 · Permitir descarga opcional del QR|Prioridad opcional|Completada. Descarga y lectura verificadas en PC y escaneo de la ficha desde otro dispositivo confirmado por el usuario|
 
 ## 2. Arquitectura y directorios
 
@@ -112,7 +112,7 @@ Los 33 nombres de `.env` coinciden con [.env.example](.env.example). No se certi
 |Variable|Finalidad, origen y decisión de transferencia|
 |---|---|
 |`SEPOLIA_RPC_URL`|HTTPS de una aplicación Ethereum Sepolia en Alchemy. Crear endpoint propio y restringir su uso.|
-|`SEPOLIA_RPC_FALLBACK_URL`|Segundo proveedor. Puede conservarse `https://ethereum-sepolia-rpc.publicnode.com`.|
+|`SEPOLIA_RPC_FALLBACK_URL`|Segundo proveedor HTTPS de Sepolia, con host distinto al principal. Configurarlo en privado.|
 |`SEPOLIA_DEPLOYER_PRIVATE_KEY`|Clave de despliegue. Dejar vacía. La custodia permanece con el titular.|
 |`ETHERSCAN_API_KEY`|API V2. Crear clave propia en Etherscan si se requiere API. La consulta web pública no la necesita.|
 |`SEPOLIA_INITIALIZER_ADDRESS`|Remitente histórico de creación y enlace. Obtener del recibo de creación y conservar.|
@@ -291,6 +291,17 @@ Según [auditoría del 17 de diciembre](docs/evidencias/limpieza-interfaz.md) y 
 
 ### T-025 · Depende de T-024
 
+Estado del 19 de diciembre de 2026 según el [registro del acuerdo 2](docs/evidencias/devolucion-sepolia-v2.md).
+
+- [x] Venta de Valle de Moche por 0,01 SepoliaETH, transferencia del NFT 1 y retiro del vendedor.
+- [x] Aprobación de Las Palmeras, emisión del NFT 2, aceptación y depósito de 0,075 SepoliaETH.
+- [x] MySQL y dos RPC coinciden en el bloque 12370727. El vendedor conserva el NFT 2 antes del vencimiento y el comprador tiene crédito cero.
+- [x] [Ensayo de devolución en Hardhat](docs/evidencias/devolucion-hardhat-3.md).
+- [ ] Cuando el bloque alcance el 20 de diciembre de 2026 a las 04:41 de Lima, cerrar por vencimiento y comprobar el crédito de 0,075 SepoliaETH.
+- [ ] Retirar el crédito como comprador, verificar crédito cero y confirmar que el vendedor conserva el NFT 2 tras la devolución.
+- [ ] Contrastar los recibos finales con MySQL, ambos RPC y Etherscan, registrar evidencias y obtener aceptación humana.
+- [ ] Para cumplir literalmente el protocolo, acreditar la venta de 0,050 SepoliaETH o documentar la aceptación de la venta de 0,01 como equivalente.
+
 El [selector de fechas](http://127.0.0.1:13012) se inicia con `npm run demo:fechas`. Permite cambiar la hora del bloque de Hardhat antes del cierre y comprobar el reembolso de 0,075 ETH de prueba menos gas. Los recibos de esta sesión no se registran en MySQL ni Etherscan.
 
 Para exponer el vencimiento en clase, ejecutar `npm run demo:vencimiento` y abrir [el laboratorio local](http://127.0.0.1:13010). Se comprobó el rechazo un segundo antes, la habilitación en el instante límite, el cierre, el retiro y la titularidad del vendedor. Este ensayo de Hardhat en memoria es independiente de la conciliación con MySQL y Etherscan en Sepolia.
@@ -306,24 +317,22 @@ Los pasos siguientes conservan el protocolo original. La venta de 0,01 SepoliaET
 
 ### Fase 9 · En curso
 
-- **T-026** tras T-025. README, `docs/INSTALLATION.md`, `USER-GUIDE.md`, `CONTRACTS.md` y `DEMO.md` en docs, Mermaid, trazabilidad y evidencias saneadas. Reproducir en instalación limpia con otro integrante, explicar permisos, eventos, ERC-721 y proveedor/firmante de la PARTE 8.
+- **T-026** depende del cierre de T-025. Avance del 19 de diciembre de 2026.
+  - [x] [Manual de instalación](docs/INSTALLATION.md).
+  - [x] [Manual de los cuatro roles](docs/USER-GUIDE.md) y [guion](docs/DEMO.md).
+  - [x] [Contratos, permisos, eventos, ERC-721 y PARTE 8](docs/CONTRACTS.md).
+  - [x] Diagramas Mermaid de arquitectura, estados y secuencia.
+  - [x] [Matriz de trazabilidad](docs/TRACEABILITY.md).
+  - [x] [Evidencias consolidadas](docs/evidencias/T026-validacion.md).
+  - [ ] [Validación de instalación por otro integrante](docs/VALIDATION.md).
 - **T-027** tras T-026. Revisar exclusiones, staging, datos personales, hashes y remoto exacto. Registrar autorización explícita antes de commits y publicación. Conservar entrega local si falta.
 - **T-028**. Se verificaron zona, rango inclusivo en wei, vacíos, limpieza y paginación sin omisiones, RF-019 y CA-18.
-- **T-029**. Descarga y lectura local verificadas. El QR normal conserva localhost. El [modo Wi-Fi temporal](README.md#compartir-un-pasaporte-por-wi-fi) comparte una sola ficha. Se decodificaron ambos QR temporales en la PC y se comprobaron las restricciones de acceso. Falta el escaneo físico en dos dispositivos, RF-020 y CA-19.
+- **T-029**. Completada (RF-020 y CA-19). Se verificaron la descarga, la decodificación en PC y las restricciones de acceso del [modo Wi-Fi temporal](README.md#compartir-un-pasaporte-por-wi-fi). El usuario confirmó el escaneo del QR del terreno desde otro dispositivo y la apertura de la ficha.
 
-## 13. ZIP recomendado
+## 13. Dependencias de la máquina original
 
-Crear después de revisión, desde una lista permitida del árbol actual. `git ls-files --cached --others --exclude-standard` sirve de punto de partida. Revisar manualmente contenido y metadatos. `git archive HEAD` perdería cambios y archivos nuevos. No comprimir la raíz indiscriminadamente.
+Ejecutar los comandos desde la raíz del repositorio. Las rutas absolutas de evidencias históricas corresponden al equipo de origen. Para otra PC usar el [manual de instalación](docs/INSTALLATION.md).
 
-**Incluir** únicamente los archivos controlados por Git y revisados. Conservar el manifiesto de Sepolia.
-
-Al corte previo había 132 archivos sin seguimiento, 125 en `docs/evidencias/rediseno/` y los otros siete en `docs/evidencias/limpieza-interfaz.md`, `docs/evidencias/rediseno.md`, `frontend/assets/andes.webp`, `frontend/assets/costa.webp`, `frontend/css/estate.css`, `frontend/test/commercial-fixtures.mjs` y `frontend/test/navigation.mjs`. Revisar capturas, nombres y vínculos antes de entregar.
-
-**Excluir** configuraciones privadas, datos de usuarios, claves, credenciales, dependencias instaladas y archivos locales generados.
-
-## 14. Dependencias de la máquina original
-
-- `D:\a UPAO\PREDIO UNICO` aparece como restricción documental en Constitución, especificación, plan y tareas. Acordar el cambio de raíz con el responsable. Los comandos asumen la raíz como directorio actual. El ZIP no incluye historial Git ni acceso a [GitHub](https://github.com/alessandrorr1007-debug/PREDIO-UNICO). Solicitar invitación individual y evitar sobrescribir la copia con un checkout anterior.
 - `scripts/start-t020.ps1` requiere Windows, `node.exe`, `storage/private/t020-chain.json`, `.cache/phase6/server.env`, `.cache/phase6/recovered.json` y datadir anterior. `scripts/start-sepolia-mysql.ps1` espera `.cache/mysql-8.4.13/mysql-8.4.13-winx64` y `storage/private/mysql-sepolia/data/mysql.ibd`. Ambos son reinicios de instalaciones existentes.
 - Rehacer rutas de manifiesto, almacenamiento y PEM, revisar puertos, PATH y certificados del sistema. `.npmrc` apunta a `./.cache/npm`. Las pruebas importan `.cache/browser/node_modules/playwright-core/index.mjs` y buscan Chrome instalado. No trasladar cachés, certificados de confianza ni credenciales del equipo original.
 - Coordinar con los custodios de las autoridades existentes.

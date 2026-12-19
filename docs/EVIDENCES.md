@@ -1,5 +1,7 @@
 # Evidencias de PredioÚnico
 
+**19 de diciembre de 2026.** [Resumen de T-026 y alcance de cada prueba](evidencias/T026-validacion.md) · [Matriz de trazabilidad](TRACEABILITY.md). Las secciones anteriores en fecha conservan sus resultados originales.
+
 **15 de diciembre de 2026.** [Fase 8 en curso](#fase-8-en-curso) · [Fase 7 cerrada](#cierre-de-la-fase-7) · [Fase 6 aprobada](#cierre-de-la-fase-6). Los registros anteriores son históricos.
 
 **6 de diciembre de 2026 · Configuración local · T-001 a T-003**
@@ -260,18 +262,18 @@ La revisión siguió los criterios de TASKS y PLAN §7–8. El ensayo usó Expre
 **Avance comprobado: 19 de 29 tareas (65,5 %) y 10 pendientes.** La Fase 7 queda a la espera del cierre de T-020 y de la aprobación humana. Sin transacciones en Sepolia ni Mainnet.
 
 
-### T-020 · Verificación con el perfil Paul
+### T-020 · Verificación con el perfil de prueba
 
-- Se verificó el perfil Paul en la ventana de Google Chrome existente y se abrió la extensión MetaMask instalada. La extensión mostró su pantalla de desbloqueo. Se solicitó al usuario que desbloquee la billetera directamente en MetaMask.
+- Se verificó el perfil de prueba en la ventana de Google Chrome existente y se abrió la extensión MetaMask instalada. La extensión mostró su pantalla de desbloqueo. Se solicitó al usuario que desbloquee la billetera directamente en MetaMask.
 - Express respondió en `http://127.0.0.1:3000/api/v1/health` con MySQL operativo, Hardhat 31337 y proyección al día. Se repitieron las 49 regresiones, con 40 de contratos e integración y 9 de API aprobadas, 0 fallidas.
 - En esta sesión aún faltan las firmas y las transacciones nativas de escritorio y móvil. T-020 conserva su estado parcialmente verificado y el avance permanece en 19 de 29 tareas (65,5 %).
 
 - Se comprobó el Chain ID 31337 y se fondearon con 5 ETH simulados cada una las dos direcciones públicas elegidas para vendedor y comprador. Ambos balances se verificaron por RPC. La API respondió HTTP 200 y la consulta de usuarios confirmó que las dos direcciones aún requieren vinculación mediante desafíos firmados en MetaMask.
 
-- MySQL confirmó la billetera del vendedor `0x858B…21E5` en la cuenta activa `vendedor.t020@predio.example`, con un desafío de vinculación de Chain ID 31337 consumido y un evento de auditoría `wallet.link` a las 09:09:05, hora registrada por el servidor. El operador informó que confirmó la firma en MetaMask nativo del perfil Paul. Se verificaron 5 ETH simulados en Hardhat.
+- MySQL confirmó la billetera del vendedor `0x858B…21E5` en la cuenta de prueba con un desafío de vinculación de Chain ID 31337 consumido y un evento de auditoría `wallet.link` a las 09:09:05, hora registrada por el servidor. El operador informó que confirmó la firma en MetaMask nativo del perfil de prueba. Se verificaron 5 ETH simulados en Hardhat.
 - Al preparar la primera publicación, una constancia de prueba venció porque la punta de Hardhat llevaba tiempo sin avanzar. Se minó un bloque local y se esperó la proyección actualizada antes de volver a pedir la constancia. La preparación usó el validador de pruebas, sin solicitar una firma a la billetera nativa del vendedor.
 - Se publicaron dos predios ficticios mediante la API tras comprobar la titularidad del vendedor en Hardhat. **Compraventa** usa el NFT 4 y la oferta f4bc7f84-264c-4287-bd0a-8ab6fcc2e237 por 0,05 ETH simulados. **Vencimiento** usa el NFT 5 y la oferta edc15c0b-44c0-4639-8503-7f1c11f9091b por 0,075 ETH simulados. Ambas ofertas quedaron listas para recibir solicitudes.
-- Se verificó en MySQL la vinculación de la billetera compradora `0x2D95…12a2`: cuenta activa, desafío de Chain ID 31337 consumido y registro `wallet.link` a las 09:12:04, hora del servidor. La verificación conjunta confirmó la dirección esperada y un desafío consumido para cada parte. El operador informó que utilizó MetaMask nativo en el perfil Paul para ambas vinculaciones.
+- Se verificó en MySQL la vinculación de la billetera compradora `0x2D95…12a2`: cuenta activa, desafío de Chain ID 31337 consumido y registro `wallet.link` a las 09:12:04, hora del servidor. La verificación conjunta confirmó la dirección esperada y un desafío consumido para cada parte. El operador informó que utilizó MetaMask nativo en el perfil de prueba para ambas vinculaciones.
 - Se crearon por la API las solicitudes de prueba `9c04e371-2dbe-4eeb-9a3f-83e37b0e17e3` (compraventa) y `8fcff0b9-1fc2-4f21-8d44-838ff06d0bc6` (vencimiento) con la sesión del comprador. Esta preparación no generó transacciones de compraventa.
 
 ### T-020 · Recuperación local del 13 de diciembre de 2026

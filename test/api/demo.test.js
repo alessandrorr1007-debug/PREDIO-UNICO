@@ -55,6 +55,22 @@ test("el QR se decodifica al enlace temporal de cada ficha y la API queda privad
   assert.equal((await fetch(url,{method:"POST"})).status,403);
 });
 
+test("el QR público cambia de dominio sin exponer otras rutas ni alterar el modo Wi-Fi",async t=>{
+  const {server,link,setPublicOrigin}=await wifiServer("127.0.0.1",0);
+  t.after(()=>server.close());
+  const preview=link("1");
+  for(const origin of ["http://demo.ngrok.app","https://demo.ngrok.app.example.org","https://demo.ngrok.app/otro"])
+    assert.throws(()=>setPublicOrigin(origin));
+  for(const origin of ["https://demo.ngrok-free.app","https://otra.ngrok-free.dev"]){
+    setPublicOrigin(origin);
+    const png=PNG.sync.read(Buffer.from(await (await fetch(preview+"/qr")).arrayBuffer()));
+    assert.equal(jsQR(new Uint8ClampedArray(png.data),png.width,png.height).data,origin+new URL(preview).pathname);
+  }
+  for(const path of ["/","/api/v1/me","/pasaporte/2","/storage/private/","/ficha/2/qr"])
+    assert.equal((await fetch(new URL(path,preview))).status,404);
+  assert.equal((await fetch(preview,{method:"POST"})).status,403);
+});
+
 test("el migrador exige un perfil V2 separado", () => {
   const app = {DB_NAME:"predio_unico_sepolia_v2",DB_HOST:"127.0.0.1",DB_PORT:"3306",DB_USER:"app",DB_PASSWORD:randomUUID()};
   const profile = {...app, DB_MIGRATION_USER:"mig",DB_MIGRATION_PASSWORD:randomUUID()};

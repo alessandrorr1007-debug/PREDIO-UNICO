@@ -1,5 +1,9 @@
 # PredioÚnico
 
+**Guías de la demostración V2** · [Instalación](docs/INSTALLATION.md) · [Manual de los cuatro roles](docs/USER-GUIDE.md) · [Contratos y diagramas](docs/CONTRACTS.md) · [Guion](docs/DEMO.md)
+
+**Evaluación** · [Matriz de trazabilidad](docs/TRACEABILITY.md) · [Evidencias consolidadas](docs/evidencias/T026-validacion.md) · [Validación por otro integrante](docs/VALIDATION.md)
+
 Aplicación académica para registrar expedientes, validar predios y demostrar
 compraventas con NFT. Un NFT de prueba carece de efecto registral inmobiliario.
 El frontend y la API se sirven juntos en [127.0.0.1:13007](http://127.0.0.1:13007).
@@ -12,7 +16,7 @@ En Windows, cierra la demo anterior con Ctrl+C. Desde la raíz del repositorio
 en `main`, ejecuta en PowerShell
 
 ```powershell
-git pull origin main
+git pull --ff-only origin main
 npm.cmd run demo
 ```
 
@@ -22,29 +26,7 @@ aplica las migraciones pendientes de V2 y abre el navegador. En otra terminal
 ejecuta `npm.cmd run demo:check` antes de presentar. Si falla la instalación
 o faltan paquetes, ejecuta `npm.cmd ci` y repite el arranque.
 
-### Preparación privada de la PC anfitriona (una vez)
-
-1. Instala Git, Node.js 24 con npm, MySQL 8.4 local en 3306 y MetaMask con
-   las cuentas de prueba de Sepolia. Usa Internet y una Wi-Fi de confianza.
-2. Git no transfiere datos ni secretos. Prepara por un canal privado los RPC,
-   la dirección de administrador y las dos direcciones públicas de firma en
-   `.env`, el perfil de ejecución `.env.sepolia-v2` y
-   `storage/private/sepolia-v2/migrate.env`. Conserva los archivos existentes.
-   El migrador debe coincidir en `DB_HOST`, `DB_PORT`, `DB_NAME` y `DB_USER`
-   con V2 y añadir su propio `DB_MIGRATION_USER` y `DB_MIGRATION_PASSWORD`.
-   Usa credenciales locales y, si corresponde, la clave pública verificada
-   de **ese** servidor MySQL. La demo no requiere la clave de despliegue.
-3. Para ver los mismos expedientes restaura en una instancia vacía el respaldo
-   de `predio_unico_sepolia_v2` con su tabla `schema_migrations`, prepara las
-   cuentas y permisos de aplicación y migración, conserva el mismo
-   `PROPERTY_HMAC_SECRET` y recupera `storage/private/sepolia-v2/documents`.
-   No importes encima de una base existente. Para un esquema nuevo sin datos
-   consulta **Configuración de V2**. La cadena por sí sola no recupera expedientes.
-4. El archivo `signers.dpapi` pertenece al usuario y equipo originales. No lo
-   copies. Si falta, el arranque solicita al responsable autorizado las dos
-   claves originales de prueba, primero aprobación y después aceptación, con
-   entrada oculta. Comprueba sus direcciones y las protege en Windows.
-   No generes firmantes nuevos ni redespliegues los contratos.
+En una PC nueva sigue primero el [manual de instalación V2](docs/INSTALLATION.md). Git no incluye expedientes, credenciales ni firmantes. Para reproducir los NFT históricos se requiere una restauración autorizada en un destino vacío.
 
 ## Comprobar la demostración de Sepolia V2
 
@@ -132,53 +114,23 @@ emite el NFT local 1 y financia un acuerdo con 0,075 ETH de laboratorio.
 Los recibos solo existen en esta cadena de laboratorio. El ensayo no usa MetaMask,
 MySQL ni Etherscan. El acuerdo 2 de Sepolia conserva su propio vencimiento.
 
-## Instalación
+## Compartir un pasaporte por Internet con ngrok
 
-El arranque directo `npm start` usa el [despliegue V2](deployments/sepolia-v2.json)
-con `.env.sepolia-v2` y MySQL `predio_unico_sepolia_v2`. Si ya está
-aprovisionado, pasa a **Ejecución y MetaMask**. Conserva los firmantes
-protegidos en Windows. Generar otras claves impediría validar las firmas
-con los contratos actuales.
-
-Usa Node.js 24.14.1, npm 11.11.0, MySQL Server 8.4 y un navegador con MetaMask.
-Desde la raíz, en PowerShell, instala las dependencias y crea los perfiles
-privados únicamente si faltan.
+Con la API de Sepolia V2 activa en 13007 y el agente ngrok instalado y autenticado en la PC, ejecuta en otra terminal:
 
 ```powershell
-npm ci
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-if (!(Test-Path .env.sepolia)) { Copy-Item .env.example .env.sepolia }
+npm.cmd run demo:publico -- 1
 ```
 
-1. En `.env` define `SEPOLIA_RPC_URL` y `SEPOLIA_RPC_FALLBACK_URL` con dos
-   proveedores HTTPS de Sepolia cuyos hosts identifiquen la red. Completa las
-   cuatro direcciones públicas `SEPOLIA_{ADMIN,VALIDATOR,SELLER,BUYER}_ADDRESS`
-   para la auditoría. Las demás variables de desarrollo se usan en Hardhat.
-2. Los pasos 2 a 5 corresponden al perfil histórico V1. Para V2 consulta
-   **Configuración de V2**. En `.env.sepolia` sustituye los valores de desarrollo por los de la
-   [tabla de integración](docs/INTEGRACION_SEPOLIA.md). Usa MySQL en
-   `127.0.0.1:3306`, esquema `predio_unico_sepolia` y origen
-   `http://127.0.0.1:13007`. Mantén separados el usuario de aplicación,
-   el migrador, el directorio de documentos y el secreto HMAC de cada perfil.
-   El arranque toma los dos RPC de `.env`. Usa una terminal sin variables
-   heredadas de otros perfiles.
-3. En instalaciones nuevas genera contraseñas distintas y un
-   `PROPERTY_HMAC_SECRET` aleatorio de al menos 32 bytes con un gestor seguro.
-   Conserva el secreto original de un esquema existente. Para autenticación
-   MySQL con clave RSA configura `DB_SERVER_PUBLIC_KEY` con la ruta a la
-   clave pública verificada del servidor cuando se requiera. Nunca copies
-   la clave privada del servidor.
-4. Solo para aprovisionamiento inicial configura temporalmente
-   `DB_PROVISION_USER`, `DB_PROVISION_PASSWORD`, `DB_MIGRATION_USER`,
-   `DB_MIGRATION_PASSWORD`, `DB_USER` y `DB_PASSWORD` en el perfil.
-   Ejecuta `node --env-file=.env.sepolia scripts/provision-db.js`. El script
-   crea el esquema, las cuentas y los permisos y ejecuta las migraciones.
-   Para un esquema ya aprovisionado usa únicamente
-   `node --env-file=.env.sepolia scripts/migrate.js` con el migrador.
-5. Si aún no existe administrador, sigue el [alta inicial](docs/PERFILES.md)
-   con `node --env-file=.env.sepolia scripts/bootstrap-admin.js`. Retira las
-   credenciales de aprovisionamiento, migración y alta del entorno de ejecución.
-   Conserva las de la aplicación. El alta web no otorga permisos de contrato.
+Sustituye 1 por el número de NFT que quieras presentar. Abre el enlace «Mostrar QR en la PC». Aunque la barra de direcciones sea local, ese QR contiene la URL HTTPS temporal. El celular puede usar datos móviles. Si ngrok muestra un aviso de primera visita, comprueba el dominio antes de continuar. No se requiere iniciar sesión ni firmar.
+
+El comando crea un servidor de lectura independiente en un puerto libre de 127.0.0.1. Solo comparte la ficha seleccionada, su historial público, el QR y los recursos de presentación. Cualquier persona con el enlace puede consultarla mientras siga activa. No apuntes ngrok a MySQL, Hardhat ni a la API de la aplicación. Conserva el token en la configuración privada del agente.
+
+Si el agente anuncia otro dominio, recarga la vista previa y descarga el nuevo QR. Ctrl+C en la terminal de este comando cierra el túnel. Al volver a iniciarlo se genera otro enlace. El QR habitual del sistema sigue funcionando en modo local o Wi-Fi.
+
+## Instalación
+
+Consulta [requisitos, perfiles y aprovisionamiento de MySQL](docs/INSTALLATION.md). El inicio predeterminado utiliza [Sepolia V2](deployments/sepolia-v2.json). Para desarrollar con Hardhat usa el perfil local separado.
 
 ## Ejecución y MetaMask
 
@@ -204,14 +156,11 @@ Inicia sesión, abre **Mi billetera** y selecciona la cuenta del rol.
 Revisa origen, red, dirección y mensaje antes de autorizar la vinculación.
 El saldo corresponde a la dirección vinculada en Sepolia. Verifica cada
 operación por su hash en Etherscan. Nunca introduzcas claves de usuario en
-la aplicación. Mantén vacías las claves de firma del backend mientras no
-estén disponibles las autoridades originales del [despliegue](deployments/sepolia.json).
-Consulta los [requisitos de venta y devolución](docs/evidencias/T025-preparacion.md).
+la aplicación. Consulta los [permisos de los contratos V2](docs/CONTRACTS.md) y el [recorrido por roles](docs/USER-GUIDE.md).
 
 Los pasaportes, QR e historiales se consultan en el servidor local mediante
 `/pasaporte/<id>`, `/api/v1/passports/<id>/qr` y `/api/v1/passports/<id>/history`.
-Los metadatos están en `/metadata/<id>`. La URI grabada en el NFT conserva
-el host retirado. Un explorador externo no puede acceder a localhost.
+Los metadatos están en `/metadata/<id>`. En V2 la URI usa la dirección local de esta PC. Un explorador externo no puede acceder a localhost.
 La exportación opcional se genera localmente con
 `node passport-export/sync.js http://127.0.0.1:13007 <ids separados por espacios>`
 y `node passport-export/build.js`. Los datos generados quedan fuera de Git.
@@ -233,53 +182,7 @@ completa de cada cuenta de MetaMask con el resultado. Los nombres de las
 cuentas solo son etiquetas locales. Para comprobar las autoridades activas
 en cadena usa además `npm run test:sepolia`.
 
-El perfil privado `.env.sepolia-v2` usa `SEPOLIA_INITIALIZER_ADDRESS` para la
-cuenta que crea ambos contratos y vincula el mercado. Debe corresponder a
-`SEPOLIA_DEPLOYER_PRIVATE_KEY` de ese perfil o, si falta, de `.env`.
-Para aprobación se comparan `SEPOLIA_ATTESTATION_SIGNER_ADDRESS` y
-`APPROVAL_SIGNER_PRIVATE_KEY`. Para aceptación se comparan
-`SEPOLIA_ACCEPTANCE_SIGNER_ADDRESS` y `ACCEPTANCE_SIGNER_PRIVATE_KEY`.
-Los cuatro roles de usuario proceden de las direcciones públicas de `.env`.
-En Windows deja vacías las dos variables de clave de firma en el archivo.
-Si ya existe el almacén, usa `npm run sepolia:keys -- --require-v2`.
-Para preparar por primera vez dos firmantes independientes del backend,
-ejecuta `npm run sepolia:generate-signers`. Solo modifica las dos direcciones
-de firma del perfil candidato. Si necesitas conservar dos direcciones de
-firma preexistentes en un perfil nuevo, usa en su lugar
-`npm run sepolia:protect` desde una terminal interactiva con las cuentas
-de prueba de aprobación y aceptación, en ese orden. Nunca uses la frase de recuperación. Windows cifra las
-entradas con DPAPI para la cuenta actual. El programa verifica el orden y
-las direcciones antes de guardar `storage/private/sepolia-v2/signers.dpapi`.
-No reemplaza un archivo existente. El cifrado protege los datos en reposo,
-pero los procesos de la misma cuenta pueden descifrarlos.
-
-Mantén separadas las credenciales del migrador y de la aplicación.
-Para el alta inicial, `npm run db:provision:v2` solicita la contraseña
-del administrador MySQL local de manera oculta, lee las credenciales de
-`.env.sepolia-v2` y `storage/private/sepolia-v2/migrate.env` y utiliza el
-aprovisionador del proyecto. No cambia contraseñas existentes.
-El servidor `npm run start:sepolia-v2` requiere el esquema independiente
-`predio_unico_sepolia_v2`, el directorio `storage/private/sepolia-v2/documents`,
-el archivo de firmantes y el manifiesto confirmado `deployments/sepolia-v2.json`.
-Comparte el puerto 13007 con el perfil anterior. Usa solo un servidor a la vez.
-Para consultar V1, detén V2 y ejecuta `npm run start:sepolia`.
-Para volver a V2, detén V1 y ejecuta `npm start`.
-
-Con `npm run sepolia:keys -- --require-v2` el proceso devuelve un error si
-faltan claves o hay discrepancias. `npm run sepolia:build` comprueba la ABI
-y el código de creación contra el manifiesto histórico. Requiere el compilador
-nativo solc 0.8.34 del proyecto o su ruta en `SOLC_BIN`. Reproduce el final
-de línea del código verificado en memoria. Estas comprobaciones no habilitan
-un despliegue ni cambian el esquema MySQL.
-
-Ejecuta `npm run sepolia:plan` para consultar dos RPC, validar el bloque,
-el saldo y el nonce del desplegador y calcular las direcciones candidatas.
-El proceso termina con código 2 si quedan requisitos pendientes y 1 si
-no pudo completar la comprobación. La huella corresponde a dos creaciones
-y una vinculación, sin transferencias de valor. Las direcciones dependen
-del nonce. Repite el control antes de solicitar autorización. El comando
-no transmite transacciones. Mantén el manifiesto y el esquema de datos
-anteriores separados del futuro despliegue.
+Para conservar las autoridades del despliegue vigente sigue la [preparación de firmantes V2](docs/INSTALLATION.md). La presentación no requiere generar claves de reemplazo, planificar otro despliegue ni iniciar V1.
 
 ## Desarrollo y pruebas
 
@@ -301,7 +204,7 @@ anteriores separados del futuro despliegue.
   `npm run test:api:isolated` y `node frontend/test/isolated.mjs`.
   El navegador requiere Chrome y Playwright Core instalado mediante
   `npm install --prefix .cache/browser playwright-core`.
-- Para Sepolia ejecuta la [prueba de sesión por rol](docs/INTEGRACION_SEPOLIA.md).
+- Para Sepolia ejecuta la [prueba de sesión por rol](docs/INSTALLATION.md#6-verificar-las-sesiones-de-sepolia).
   Las pruebas de Hardhat no acreditan operaciones reales en Sepolia.
 
 Trabaja directamente en `main`. Revisa el diff y las pruebas antes de subir

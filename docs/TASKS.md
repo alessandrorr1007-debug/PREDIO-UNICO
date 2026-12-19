@@ -1,8 +1,8 @@
 # Tareas de implementación de PredioÚnico
 
-**Versión 0.5 · 15 de diciembre de 2026 · Fase 8**
+**19 de diciembre de 2026 · Fases 8 y 9**
 
-**24 de 29 tareas completadas (82,8 %)**. Fase 8 en curso. T-023 y T-024 verificadas. T-025 pausada para revisión visual. Quedan 5 tareas abiertas. Fase 9 sin iniciar. [Evidencias](EVIDENCES.md#fase-8-en-curso) · [Perfiles comerciales](PERFILES.md)
+Consulta el [inventario actualizado](../INVENTARIO_TRANSFERENCIA.md) para el avance global. [Evidencias consolidadas](evidencias/T026-validacion.md) · [Perfiles comerciales](PERFILES.md)
 
 Se apoya en CONSTITUTION.md v0.2, SPECIFICATION.md v0.3 y PLAN.md v0.3, en el documento académico del Grupo 02, los ejercicios 000278309_JVL-main y BALLENITAWEB PARTE 8. Los ejemplos del profesor guían permisos, eventos, ERC-721 y separación entre proveedor RPC y firmante. Los nombres de scripts que se citan a continuación son contratos de verificación a crear en sus tareas. Los comandos son para ejecución futura.
 
@@ -354,11 +354,11 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 
 ### T-025 · Demostrar compraventa y devolución en Sepolia
 
-**Fase 8 · Prioridad obligatoria · Pausada para [aprobación del rediseño](evidencias/rediseno.md)**
+**Fase 8 · Prioridad obligatoria · Venta confirmada y devolución en curso**
 
 - **Objetivo.** Demostrar compraventa y devolución en Sepolia.
 - **Descripción técnica.** Ejecutar registro, validación, emisión, oferta, solicitud, depósito, liquidación y retiro en un caso. En otro, depositar, vencer, cerrar y retirar devolución. Si se acorta el plazo para demostrar, ajustarlo para el acuerdo nuevo y restaurar el valor inicial después.
-- **Archivos.** `docs/evidencias/venta-sepolia.md`, `docs/evidencias/devolucion-sepolia.md`.
+- **Evidencias.** [Venta V2](evidencias/compraventa-sepolia-v2-1.md) y [devolución V2](evidencias/devolucion-sepolia-v2.md).
 - **Dependencias.** T-024.
 - **Trazabilidad.** RF-001 a RF-018, RNF-002 a RNF-005 · CA-01 a CA-17, CA-20 a CA-23.
 - **Aceptación.** Los recibos, titularidad y créditos concuerdan con el pasaporte. Los importes y direcciones son de prueba. Las pruebas de reorganización se conservan en red local o fixtures.
@@ -369,7 +369,9 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 
 ### T-026 · Documentar instalación, uso, contratos y evidencias
 
-**Fase 9 · Prioridad obligatoria · Estado pendiente**
+**Fase 9 · Prioridad obligatoria · Documentación preparada, aceptación pendiente**
+
+[Instalación](INSTALLATION.md) · [Manual](USER-GUIDE.md) · [Contratos y diagramas](CONTRACTS.md) · [Trazabilidad](TRACEABILITY.md) · [Evidencias](evidencias/T026-validacion.md) · [Validación independiente](VALIDATION.md)
 
 - **Objetivo.** Documentar instalación, uso, contratos y evidencias.
 - **Descripción técnica.** Redactar README, instalación local, manual por roles, referencia de contratos, diagramas Mermaid, trazabilidad, evidencias saneadas y guion para exponer las referencias del curso.
@@ -382,12 +384,12 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 
 ### T-027 · Preparar entrega y publicación autorizada
 
-**Fase 9 · Prioridad obligatoria para publicar, condicionada a autorización · Estado pendiente**
+**Fase 9 · Entrega mediante GitHub en la rama main del repositorio original**
 
 - **Objetivo.** Preparar entrega y publicación autorizada.
 - **Descripción técnica.** Revisar cambios, excluir credenciales, documentos, respaldos y datos personales, y registrar autorización explícita de publicación antes de crear commits o enviar al remoto.
 - **Archivos.** `.gitignore`, staging Git y documentación publicable ya revisada.
-- **Dependencias.** T-026.
+- **Alcance autorizado el 19 de diciembre de 2026.** Publicar los cambios revisados directamente en [main](https://github.com/alessandrorr1007-debug/PREDIO-UNICO/tree/main) y verificar el hash remoto. La aceptación académica de T-025 y T-026 sigue su curso por separado.
 - **Trazabilidad.** RNF-002, RNF-005.
 - **Aceptación.** Se confirma el remoto exacto y solo se publica si existe autorización expresa. La entrega local sigue disponible si la autorización no llega.
 - **Pruebas.** Inspeccionar diferencias, archivos ignorados, remotos y resultado de publicación cuando corresponda.
@@ -395,7 +397,7 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 
 ### T-028 · Añadir filtros de catálogo si el MVP está aprobado
 
-**Fase 9 · Prioridad deseable · Estado pendiente**
+**Fase 9 · Prioridad deseable · Filtros verificados localmente**
 
 - **Objetivo.** Añadir filtros de catálogo si el MVP está aprobado.
 - **Descripción técnica.** Incorporar filtros por zona ficticia y rango en wei con estados vacíos y paginación. Ejecutar antes de cerrar la entrega si la mejora entra en alcance.
@@ -408,7 +410,7 @@ El MVP incluye RF-001 a RF-018. Los filtros y la descarga del QR se consideran d
 
 ### T-029 · Permitir descarga opcional del QR
 
-**Fase 9 · Prioridad opcional · Estado pendiente**
+**Fase 9 · Prioridad opcional · QR verificado en PC y desde otro dispositivo**
 
 - **Objetivo.** Permitir descarga opcional del QR.
 - **Descripción técnica.** Ofrecer una descarga que reutilice el QR público y su URL. Ejecutar antes de cerrar la entrega si la mejora entra en alcance.

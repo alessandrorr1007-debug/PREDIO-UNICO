@@ -65,6 +65,13 @@ body:not(.signed) main>.feedback{grid-column:1/-1}
 .wallet-summary h2,.wallet-summary p{margin:0}
 .wallet-summary p{font:14px monospace;margin-top:5px;color:var(--muted)}
 .wallet-summary a{flex:auto}
+.wallet-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(214px,26%);gap:24px;align-items:start}
+.wallet-layout:not(:has(.wallet-qr)) #wallet-state,.wallet-tokens{grid-column:1/-1}
+.wallet-qr{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:16px;background:#f3f9f8;border:1px solid var(--line);border-radius:14px;min-width:0}
+.wallet-qr img{width:194px;max-width:100%;height:auto;display:block;border-radius:8px}
+.wallet-qr small{color:var(--muted);line-height:1.4}
+.wallet-tokens{border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:800px){.wallet-layout{grid-template-columns:minmax(0,1fr)}}
 .overview .next{margin-top:16px}
 .next p{color:var(--muted)}
 @media(max-width:1160px){.signed{--rail:224px}.signed main,.signed .footer-inner{width:calc(100% - 44px)}.stats{gap:10px}.stats a{padding:14px}.signed .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

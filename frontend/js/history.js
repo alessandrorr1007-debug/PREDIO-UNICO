@@ -21,7 +21,7 @@ function eventRow(event) {
     <dt>Contrato emisor</dt><dd><code>${h(event.contract)}</code></dd></dl>${link}</details></li>`;
 }
 
-export function renderPassport(p,{wifi=false}={}) {
+export function renderPassport(p,{wifi=false,publicQR=false}={}) {
   if (!p) return '<section class="empty"><h1>Pasaporte no disponible</h1><p>No se encontró un NFT emitido para esta ficha.</p><a href="/#explorar">Volver al catálogo</a></section>';
   const base = wifi ? new URL(p.url).pathname : "/api/v1/passports/"+p.tokenId;
   const owner = p.events.findLast(event => event.holder)?.holder;
@@ -46,7 +46,8 @@ export function renderPassport(p,{wifi=false}={}) {
         ${p.wifiQR ? "<small>Escanea desde la misma red Wi-Fi mientras la demo esté abierta.</small>" : /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(p.url) ? "<small>Este QR abre la ficha en la PC que ejecuta PredioÚnico.</small>" : ""}
         ${!wifi && !p.wifiQR && p.url.startsWith("http://127.0.0.1:13007/") ? `<details><summary>Compartir por Wi-Fi</summary>
         <p>En la carpeta del proyecto ejecuta <code>npm run demo:qr -- ${h(p.tokenId)}</code> y abre el enlace temporal para mostrar el QR al celular. Detén el acceso con Ctrl+C.</p></details>` : ""}
-        ${wifi ? "<small>QR temporal para la misma red Wi-Fi. Actualiza la ficha para consultar cambios.</small>" :
+        ${publicQR ? "<small>QR público temporal. Escanea con Wi-Fi o datos móviles mientras el túnel esté activo.</small>" :
+          wifi ? "<small>QR temporal para la misma red Wi-Fi. Actualiza la ficha para consultar cambios.</small>" :
           `<a href="/metadata/${p.tokenId}">Metadatos ERC-721</a>`}</aside>
     </section>
     <section class="panel timeline"><h2>Historial del NFT</h2>

@@ -38,6 +38,12 @@ export async function wifiServer(ip, port=13011, chainReader) {
   if (!validAddress(ip) && ip!=="127.0.0.1") throw Error("Usa una IPv4 privada.");
   let host;
   const routes=new Map(), tokens=new Map(), assets=new Map();
+  let publicOrigin;
+  function setPublicOrigin(origin) {
+    if(ip!=="127.0.0.1" || !/^https:\/\/[a-z0-9-]+\.ngrok(?:-free)?\.(?:app|dev|io)$/.test(origin))
+      throw Error("Dominio de ngrok inválido.");
+    publicOrigin=origin;
+  }
   function link(token) {
     token=String(token);
     if (!/^[1-9]\d{0,77}$/.test(token) || BigInt(token)>=2n**256n) throw Error("NFT inválido.");
@@ -46,7 +52,7 @@ export async function wifiServer(ip, port=13011, chainReader) {
       tokens.set(token,"http://"+host+route);
       routes.set(route,token);
     }
-    return tokens.get(token);
+    return publicOrigin ? publicOrigin+new URL(tokens.get(token)).pathname : tokens.get(token);
   }
   for (const file of ["css/main.css","css/workspace.css","css/passport.css","assets/valle.webp"]) {
     assets.set("/ui/"+file,[file.endsWith(".css")?"text/css; charset=utf-8":"image/webp",read("frontend/"+file)]);
@@ -74,7 +80,7 @@ export async function wifiServer(ip, port=13011, chainReader) {
     }));
     if (p.chainId!==11155111 || p.contract.toLowerCase()!==nft.toLowerCase() || p.tokenId!==token || history.id!==p.id)
       throw Error("El pasaporte no coincide con el NFT de Sepolia V2.");
-    return template.replace("<!--passport-->",()=>renderPassport({...p,url,events:history.events,stale:p.stale||history.stale},{wifi:true}));
+    return template.replace("<!--passport-->",()=>renderPassport({...p,url,events:history.events,stale:p.stale||history.stale},{wifi:true,publicQR:Boolean(publicOrigin)}));
   }
 
   const server=createServer(async(req,res)=>{
@@ -82,7 +88,8 @@ export async function wifiServer(ip, port=13011, chainReader) {
     res.setHeader("Content-Security-Policy","default-src 'none'; img-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     res.setHeader("Referrer-Policy","no-referrer");
     res.setHeader("X-Content-Type-Options","nosniff");
-    if(req.headers.host!==host || req.method!=="GET") return res.writeHead(403).end();
+    res.setHeader("X-Robots-Tag","noindex, nofollow, noarchive");
+    if((req.headers.host!==host && (!publicOrigin || req.headers.host!==new URL(publicOrigin).host)) || req.method!=="GET") return res.writeHead(403).end();
     const asset=assets.get(req.url);
     if(asset) return res.writeHead(200,{"Content-Type":asset[0]}).end(asset[1]);
     const qr=req.url.endsWith("/qr");
@@ -99,7 +106,7 @@ export async function wifiServer(ip, port=13011, chainReader) {
   });
   await new Promise((resolve,reject)=>server.once("error",reject).listen(port,ip,resolve));
   host=ip+":"+server.address().port;
-  return {server,link,page};
+  return {server,link,page,setPublicOrigin};
 }
 
 export async function sharePassport(ip, token, chainReader) {
