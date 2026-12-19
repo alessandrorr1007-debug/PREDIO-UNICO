@@ -65,6 +65,19 @@ Usa `npm.cmd run demo -- -SinWifi` para mantener todo local. En ese modo,
 si quieres compartir únicamente el NFT 2, ejecuta en otra terminal
 `npm.cmd run demo:qr -- 2` y abre el enlace que imprime.
 
+Si la API está apagada, con las dependencias instaladas puedes consultar
+el titular real sin acceder a MySQL ni a los firmantes mediante
+`npm.cmd run demo:qr -- 2 --cadena`. Lee los RPC HTTPS de Sepolia desde
+`.env` o desde el archivo indicado en `PREDIO_RPC_PROFILE`. Verifica la red
+y consulta `ownerOf` en el contrato V2. La ficha muestra el bloque consultado
+y reutiliza la lectura durante 15 segundos. No incluye el expediente ni
+el historial. Cierra este proceso antes de arrancar la demo completa.
+
+Los enlaces QR no cambian la URI del NFT. En V2, `tokenURI` apunta a
+`http://127.0.0.1:13007/metadata/<id>`. En el teléfono esa dirección pertenece
+al propio teléfono. La vista del pasaporte por Wi-Fi funciona por separado
+de la carga de miniaturas de la billetera.
+
 Usa una red de confianza. La ficha y su historial público se sirven por HTTP en la dirección elegida, puerto 13011. Cualquier persona con el enlace y acceso a esa red puede leerlos mientras el proceso esté abierto. El acceso depende del firewall y del aislamiento entre clientes de la red. No se cambian reglas de Windows. Ctrl+C cierra el servidor y el enlace caduca.
 
 Con los NFT 1 y 2 emitidos, Chrome y Playwright del laboratorio, `npm run test:qr` verifica las dos fichas sobre la interfaz local sin abrir Wi-Fi.

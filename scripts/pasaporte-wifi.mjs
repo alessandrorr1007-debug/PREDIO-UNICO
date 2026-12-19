@@ -26,15 +26,15 @@ export function wifiAddress(interfaces = networkInterfaces(), override = process
     if (!candidates.some(x => x.ip === override)) throw Error("PREDIO_WIFI_IP no está asignada a esta PC.");
     return override;
   }
-  const wifi = candidates.filter(x => /wi[- ]?fi|wlan|wireless|inalámbr/i.test(x.name) &&
-    !/virtual|vethernet|direct/i.test(x.name));
+  const physical = candidates.filter(x =>
+    !/virtual|vethernet|direct|vpn|docker|vmware|wsl|tun|tailscale|vbox|zerotier|wireguard/i.test(x.name));
+  const wifi = physical.filter(x => /wi[- ]?fi|wlan|wireless|inalámbr/i.test(x.name));
   if (wifi.length === 1) return wifi[0].ip;
-  if (candidates.length === 1 && !/virtual|vethernet|vpn|docker|vmware|wsl|tun|tailscale/i.test(candidates[0].name))
-    return candidates[0].ip;
+  if (physical.length === 1) return physical[0].ip;
   console.warn("QR local. Define PREDIO_WIFI_IP para elegir la red:", candidates.map(x=>x.name+" "+x.ip).join(", ") || "sin IPv4 privada");
 }
 
-export async function wifiServer(ip, port=13011) {
+export async function wifiServer(ip, port=13011, chainReader) {
   if (!validAddress(ip) && ip!=="127.0.0.1") throw Error("Usa una IPv4 privada.");
   let host;
   const routes=new Map(), tokens=new Map(), assets=new Map();
@@ -53,6 +53,19 @@ export async function wifiServer(ip, port=13011) {
   }
   async function page(token){
     const url=link(token);
+    if (chainReader) {
+      const {owner,block}=await chainReader(token);
+      const html=`<section class="passport-card"><div class="passport-info">
+        <p class="eyebrow">Sepolia · Solo lectura · Bloque ${block}</p>
+        <h1>PredioÚnico · NFT ${token}</h1>
+        <p>Consulta directa del contrato. No incluye el expediente ni el historial de MySQL.</p>
+        <dl class="facts"><div><dt>Titular del NFT</dt><dd><code>${owner}</code></dd></div>
+        <div><dt>Contrato</dt><dd><code>${nft}</code></dd></div></dl>
+        <a href="https://sepolia.etherscan.io/nft/${nft}/${token}">Consultar en Etherscan</a>
+        </div><aside><img src="${new URL(url).pathname}/qr" width="192" height="192" alt="QR temporal del NFT ${token}">
+        <small>Escanea desde la misma red Wi-Fi.</small></aside></section>`;
+      return template.replace("<!--passport-->",()=>html);
+    }
     const base="/api/v1/passports/"+token;
     const [p,history]=await Promise.all([base,base+"/history"].map(async path=>{
       const res=await fetch(local+path,{redirect:"error",signal:AbortSignal.timeout(5000)});
@@ -80,7 +93,8 @@ export async function wifiServer(ip, port=13011) {
       const html=await page(token);
       res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"}).end(html);
     } catch {
-      res.writeHead(503,{"Content-Type":"text/plain; charset=utf-8"}).end("Ficha no disponible. Comprueba la API local.");
+      res.writeHead(503,{"Content-Type":"text/plain; charset=utf-8"}).end(chainReader ?
+        "No se pudo verificar el NFT en Sepolia." : "Ficha no disponible. Comprueba la API local.");
     }
   });
   await new Promise((resolve,reject)=>server.once("error",reject).listen(port,ip,resolve));
@@ -88,8 +102,8 @@ export async function wifiServer(ip, port=13011) {
   return {server,link,page};
 }
 
-export async function sharePassport(ip, token) {
-  const wifi=await wifiServer(ip);
+export async function sharePassport(ip, token, chainReader) {
+  const wifi=await wifiServer(ip,13011,chainReader);
   try {
     await wifi.page(String(token));
     return {server:wifi.server,url:wifi.link(token)};
@@ -97,11 +111,19 @@ export async function sharePassport(ip, token) {
 }
 
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
-  const ip=wifiAddress(networkInterfaces(),process.argv[3]);
+  const args=process.argv.slice(2).filter(arg=>arg!=="--cadena");
+  const ip=wifiAddress(networkInterfaces(),args[1]);
   if(!ip) process.exitCode=1;
   else {
-    const {url}=await sharePassport(ip,process.argv[2]||"1");
-    console.log("Abre esta ficha en la PC para mostrar el QR Wi-Fi:",url);
-    console.log("Solo lectura. Ctrl+C para dejar de compartir.");
+    try {
+      const reader=process.argv.includes("--cadena") ?
+        (await import("./sepolia/leer-nft.mjs")).nftReader() : undefined;
+      const {url}=await sharePassport(ip,args[0]||"1",reader);
+      console.log("Abre esta ficha en la PC para mostrar el QR Wi-Fi:",url);
+      console.log("Solo lectura. Ctrl+C para dejar de compartir.");
+    } catch {
+      console.error("No se pudo compartir. Comprueba el NFT, la red, el puerto y la API o los RPC de Sepolia.");
+      process.exitCode=1;
+    }
   }
 }

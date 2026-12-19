@@ -11,6 +11,7 @@ import { readFile } from "node:fs/promises";
 test("selecciona Wi-Fi, valida la selección manual y evita adaptadores virtuales", () => {
   const interfaces = {"Wi-Fi":[{address:"192.168.3.9"}], vEthernet:[{address:"172.22.0.1"}]};
   assert.equal(wifiAddress(interfaces, ""), "192.168.3.9");
+  assert.equal(wifiAddress({Ethernet:interfaces["Wi-Fi"], "vEthernet (WSL)":interfaces.vEthernet}, ""), "192.168.3.9");
   assert.equal(wifiAddress(interfaces, "172.22.0.1"), "172.22.0.1");
   assert.throws(() => wifiAddress(interfaces, "10.0.0.1"));
 });

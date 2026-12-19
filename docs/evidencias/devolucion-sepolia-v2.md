@@ -14,3 +14,18 @@ Ambos RPC confirmaron los recibos de MySQL y la titularidad inicial del vendedor
 El [acuerdo 2](http://127.0.0.1:13007/#acuerdo/2) quedó financiado. Ambos RPC confirmaron el importe, las partes y el vencimiento del 20 de diciembre de 2026 a las 04:41:00 de Lima. El saldo del comprador tras el depósito fue de 0,369035240469651403 SepoliaETH, con 0,00006732000107712 de gas.
 
 **No liquidar.** Cuando el bloque alcance el vencimiento, comprobar el estado, ejecutar «Cerrar por vencimiento» y verificar el crédito de 0,075 SepoliaETH antes de «Retirar crédito». Contrastar el retiro, el crédito final y la titularidad del vendedor en ambos RPC, MySQL y Etherscan. El gas se contabiliza aparte.
+
+## Control previo del 19 de diciembre de 2026
+
+En el bloque 12369721 (13:12 UTC), dos RPC de Sepolia devolvieron estado 2,
+precio de 75000000000000000 wei, crédito del comprador de 0 wei y el vendedor
+como titular de NFT 2. Etherscan confirmó los cuatro recibos de la tabla.
+El cierre y el retiro aún no se habían ejecutado. La instalación disponible
+no contenía el perfil privado V2 para contrastar MySQL.
+
+Con el servidor de consulta directa reiniciado, un Android en la misma red
+descargó el PNG por Wi-Fi. Se decodificó en la PC y se solicitó el enlace
+desde el Android. La respuesta HTTP 200 contenía al vendedor y el bloque
+12369721. La ruta privada de sesión devolvió 404. No se utilizó la cámara.
+El pasaporte completo sin API devolvió 503. Los dos NFT consultados
+devuelven URI de metadatos locales al dispositivo que las abre.
