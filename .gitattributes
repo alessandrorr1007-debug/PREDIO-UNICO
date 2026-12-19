@@ -1,0 +1,2 @@
+# Solidity source hashes in the compiler metadata must match on Windows and Linux.
+*.sol text eol=lf

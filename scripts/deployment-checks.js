@@ -15,8 +15,9 @@ export function validateSettings(settings) {
   assert(Number.isSafeInteger(settings.adminDelay) && settings.adminDelay >= 0
     && settings.adminDelay < 2 ** 48, "Demora administrativa fuera del rango uint48.");
   const uri = new URL(settings.metadataBaseURI);
-  assert(uri.protocol === "https:" && !uri.username && !uri.password && !uri.search && !uri.hash
-    && uri.pathname.endsWith("/"), "La URI pública debe ser HTTPS y terminar en /.");
+  const local = settings.metadataBaseURI === "http://127.0.0.1:13007/metadata/";
+  assert(local || (uri.protocol === "https:" && !uri.username && !uri.password && !uri.search && !uri.hash
+    && uri.pathname.endsWith("/")), "Usa HTTPS terminado en / o la ruta local de metadatos de Sepolia.");
 }
 
 export function constructorArgs(settings, nftAddress) {

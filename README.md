@@ -77,6 +77,41 @@ La exportación opcional se genera localmente con
 `node passport-export/sync.js http://127.0.0.1:13007 <ids separados por espacios>`
 y `node passport-export/build.js`. Los datos generados quedan fuera de Git.
 
+## Comprobar las cuentas antes de otro despliegue
+
+Ejecuta `npm run sepolia:keys` desde la raíz. La comparación se hace sin
+conexión, sin firmar y sin imprimir las claves. Compara la dirección Ethereum
+completa de cada cuenta de MetaMask con el resultado. Los nombres de las
+cuentas solo son etiquetas locales. Para comprobar las autoridades activas
+en cadena usa además `npm run test:sepolia`.
+
+El perfil privado opcional `.env.sepolia-v2` permite revisar una propuesta
+sin alterar el servidor actual. Usa `SEPOLIA_INITIALIZER_ADDRESS` para la
+cuenta que crea ambos contratos y vincula el mercado. Debe corresponder a
+`SEPOLIA_DEPLOYER_PRIVATE_KEY` de ese perfil o, si falta, de `.env`.
+Para aprobación se comparan `SEPOLIA_ATTESTATION_SIGNER_ADDRESS` y
+`APPROVAL_SIGNER_PRIVATE_KEY`. Para aceptación se comparan
+`SEPOLIA_ACCEPTANCE_SIGNER_ADDRESS` y `ACCEPTANCE_SIGNER_PRIVATE_KEY`.
+Las dos claves de firma se leen exclusivamente del perfil candidato para
+esta comprobación. Los cuatro roles de usuario proceden de las direcciones
+públicas de `.env`. Nunca uses la frase de recuperación.
+
+Con `npm run sepolia:keys -- --require-v2` el proceso devuelve un error si
+faltan claves o hay discrepancias. `npm run sepolia:build` comprueba la ABI
+y el código de creación contra el manifiesto histórico. Requiere el compilador
+nativo solc 0.8.34 del proyecto o su ruta en `SOLC_BIN`. Reproduce el final
+de línea del código verificado en memoria. Estas comprobaciones no habilitan
+un despliegue ni cambian el esquema MySQL.
+
+Ejecuta `npm run sepolia:plan` para consultar dos RPC, validar el bloque,
+el saldo y el nonce del desplegador y calcular las direcciones candidatas.
+El proceso termina con código 2 si quedan requisitos pendientes y 1 si
+no pudo completar la comprobación. La huella corresponde a dos creaciones
+y una vinculación, sin transferencias de valor. Las direcciones dependen
+del nonce. Repite el control antes de solicitar autorización. El comando
+no transmite transacciones. Mantén el manifiesto y el esquema de datos
+anteriores separados del futuro despliegue.
+
 ## Desarrollo y pruebas
 
 - `npm test` ejecuta los contratos y la integración de desarrollo en Hardhat.
