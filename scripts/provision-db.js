@@ -21,7 +21,10 @@ export async function provision(root, options, migration) {
   for (const [i, principal] of principals.entries()) {
     await root.query(`CREATE USER IF NOT EXISTS ${principal} IDENTIFIED BY ?`, [i ? migration.password : options.password]);
   }
-  await root.query(`GRANT CREATE, ALTER, INDEX, REFERENCES, SELECT, INSERT ON ${schema}.* TO ${principals[1]}`);
+  // Database-level grants treat underscores as wildcards unless partial_revokes is enabled.
+  const [[{ literalNames }]] = await root.query("SELECT @@GLOBAL.partial_revokes AS literalNames");
+  const grantSchema = Number(literalNames) ? schema : schema.replaceAll("_", "\\_");
+  await root.query(`GRANT CREATE, ALTER, INDEX, REFERENCES, SELECT, INSERT ON ${grantSchema}.* TO ${principals[1]}`);
   const connection = await mysql.createConnection({ ...options, ...migration });
   try { await migrate(connection, options.database); } finally { await connection.end(); }
   for (const [table, permissions] of Object.entries(appPermissions)) {

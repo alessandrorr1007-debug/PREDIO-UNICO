@@ -87,8 +87,13 @@ y `node passport-export/build.js`. Los datos generados quedan fuera de Git.
   del anterior. Consulta la [preparación del laboratorio](INVENTARIO_TRANSFERENCIA.md#6-instalación-y-hardhat-independiente).
 - Para API y navegador prepara `.cache/mysql-8.4.13/.env.test` con
   `TEST_MYSQL_PORT`, `TEST_MYSQL_USER`, `TEST_MYSQL_PASSWORD` y
-  `TEST_MYSQL_PUBLIC_KEY`. Usa una cuenta de ensayo capaz de crear esquemas,
-  usuarios y permisos temporales. Ejecuta `npm run compile`,
+  `TEST_MYSQL_PUBLIC_KEY`. Un administrador de MySQL puede crear una cuenta
+  temporal limitada a localhost con contraseña aleatoria. La suite necesita
+  `CREATE USER` global y permisos de creación, migración, lectura, escritura,
+  eliminación y delegación en los esquemas de ensayo con prefijos
+  `predio_test_` y `predio_ui_`. Evita guardar la contraseña de root en el
+  archivo. Retira la cuenta temporal y borra sus credenciales al terminar.
+  Ejecuta `npm run compile`,
   `npm run test:api:isolated` y `node frontend/test/isolated.mjs`.
   El navegador requiere Chrome y Playwright Core instalado mediante
   `npm install --prefix .cache/browser playwright-core`.
