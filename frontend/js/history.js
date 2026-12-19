@@ -50,6 +50,11 @@ export function renderPassport(p,{wifi=false,publicQR=false}={}) {
           wifi ? "<small>QR temporal para la misma red Wi-Fi. Actualiza la ficha para consultar cambios.</small>" :
           `<a href="/metadata/${p.tokenId}">Metadatos ERC-721</a>`}</aside>
     </section>
+    ${p.geometry ? `<section class="panel"><h2>Ubicación y límites del terreno</h2>
+      <div id="estate-map" class="estate-map" data-geometry='${h(JSON.stringify(p.geometry))}'></div>
+      <p class="subtle">Superficie calculada: ${h(p.areaCalc ?? p.area)} m²${p.perimeter ? ` · Perímetro ${h(p.perimeter)} m` : ""}. Vista satelital referencial.</p>
+      <link rel="stylesheet" href="/ui/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="/ui/css/map.css">
+      <script src="/ui/vendor/leaflet/leaflet.js"></script><script src="/ui/js/ficha-map.js"></script></section>` : ""}
     <section class="panel timeline"><h2>Historial del NFT</h2>
       <p class="subtle">Hora de Lima · Orden de bloque y evento.${p.chainId===31337?" Red local sin explorador público.":""}</p>
       <ol>${p.events.map(eventRow).join("")}</ol>

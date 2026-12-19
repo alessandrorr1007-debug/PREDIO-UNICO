@@ -54,7 +54,7 @@ export function installPassports(app, pool, config, chain) {
       uint256(id,true);
       res.set("Referrer-Policy","no-referrer");
       if (format === "html") {
-        res.set("Content-Security-Policy","default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+        res.set("Content-Security-Policy","default-src 'self'; img-src 'self' https://server.arcgisonline.com https://*.tile.openstreetmap.org data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
         if (network !== String(chain.chainId) || contract !== chain.nft) missing();
       }
       const passport = await transaction(pool,async db => {

@@ -54,9 +54,13 @@ export async function wifiServer(ip, port=13011, chainReader) {
     }
     return publicOrigin ? publicOrigin+new URL(tokens.get(token)).pathname : tokens.get(token);
   }
-  for (const file of ["css/main.css","css/workspace.css","css/passport.css","assets/valle.webp"]) {
+  for (const file of ["css/main.css","css/workspace.css","css/passport.css","css/map.css","assets/valle.webp"]) {
     assets.set("/ui/"+file,[file.endsWith(".css")?"text/css; charset=utf-8":"image/webp",read("frontend/"+file)]);
   }
+  // Mapa satelital de solo lectura para la ficha pública: Leaflet y el script autocontenido.
+  assets.set("/ui/js/ficha-map.js",["application/javascript; charset=utf-8",read("frontend/js/ficha-map.js")]);
+  assets.set("/ui/vendor/leaflet/leaflet.css",["text/css; charset=utf-8",read("node_modules/leaflet/dist/leaflet.css")]);
+  assets.set("/ui/vendor/leaflet/leaflet.js",["application/javascript; charset=utf-8",read("node_modules/leaflet/dist/leaflet.js")]);
   async function page(token){
     const url=link(token);
     if (chainReader) {
@@ -85,7 +89,7 @@ export async function wifiServer(ip, port=13011, chainReader) {
 
   const server=createServer(async(req,res)=>{
     res.setHeader("Cache-Control","no-store");
-    res.setHeader("Content-Security-Policy","default-src 'none'; img-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    res.setHeader("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://server.arcgisonline.com https://*.tile.openstreetmap.org data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     res.setHeader("Referrer-Policy","no-referrer");
     res.setHeader("X-Content-Type-Options","nosniff");
     res.setHeader("X-Robots-Tag","noindex, nofollow, noarchive");
