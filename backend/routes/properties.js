@@ -7,6 +7,7 @@ import { audit, one, rows, transaction } from "../db.js";
 import { buffer, hex, opaque, requireThat, text, version } from "../http.js";
 import { auth, lockUser, role } from "../services/auth.js";
 
+import { freeze } from "../services/integrity.js";
 import { findOverlaps, geometryHash, normalizePolygon } from "../services/geometry.js";
 
 const checklistItems = ["documental", "geografica", "identidad", "colindancias"];
@@ -216,6 +217,7 @@ export function propertyRoutes(pool, config, chain) {
       requireThat(property.state === "draft" && actor.wallet, 409, "INVALID_STATE", "Vincula una billetera y prepara el borrador.");
       const documents = await rows(db, documentQuery + " AND d.version=?", [property.id, property.current_version]);
       requireThat(kinds.every(kind => documents.some(doc => doc.kind === kind)), 409, "DOCUMENT_REQUIRED", "Adjunta los cinco tipos de PDF.");
+      await freeze(db, config.storage, property);
       const possible = await one(db, `SELECT p.id FROM properties p JOIN property_versions v
         ON v.property_id=p.id AND v.version=p.current_version
         WHERE p.id<>? AND v.state IN ('review','approved') AND v.area=? AND v.zone=? LIMIT 1`,

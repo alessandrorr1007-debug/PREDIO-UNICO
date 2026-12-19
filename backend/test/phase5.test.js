@@ -320,6 +320,15 @@ test("expedientes, PDF privado, subsanación, aprobación firmada y emisión rea
 
 test("pasaporte anónimo, QR, metadatos y ficha inexistente", async () => {
   const {data:p}=await api("GET","/passports/1");
+  const verify = async () => (await api("GET", "/passports/1/integrity")).data;
+  assert.deepEqual(await verify(), { stale: false, legacy: false, verifiable: true, matches: true });
+  const file = await one(pool, "SELECT storage_key FROM property_documents WHERE property_id=? AND version=2 LIMIT 1", [property.id]);
+  const path = join(config.storage, file.storage_key);
+  const original = await readFile(path);
+  try {
+    await writeFile(path, "alterado");
+    assert.equal((await verify()).matches, false);
+  } finally { await writeFile(path, original); }
   assert.equal(p.contract,nft.target.toLowerCase());
   assert.equal(p.stale,false);
   assert.equal(p.url,origin+"/pasaporte/31337/"+p.contract+"/1");

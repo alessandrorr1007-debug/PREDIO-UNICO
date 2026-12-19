@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { integrity } from "../services/integrity.js";
 import QRCode from "qrcode";
 import { one, rows, transaction } from "../db.js";
 import { buffer, hashPattern, object, requireThat, uint256 } from "../http.js";
@@ -58,12 +59,13 @@ export function installPassports(app, pool, config, chain) {
         const state = await chain.state(db);
         const token = state.projection.tokens[id];
         if (!token) return null;
-        const row = await one(db,`SELECT v.title,v.summary,v.area,v.zone FROM properties p
+        const row = await one(db,`SELECT v.property_id,v.version,v.title,v.summary,v.area,v.zone,v.geometry,v.geometry_hash FROM properties p
           JOIN property_versions v ON p.id=v.property_id
           WHERE p.property_key=? AND v.version_ref=? AND v.state='approved'`,
           [buffer(token.propertyKey),buffer(token.versionRef)]);
         if (!row) return null;
         const p = passportFields(row,chain,id,config.origin,!state.fresh || !state.recent);
+        if (format === "integrity") return { stale: p.stale, ...await integrity(db, config.storage, row, token, chain, id) };
         if (format==="html" || format==="history") p.events=await history(db,chain,id,state.height);
         return p;
       });
@@ -83,6 +85,7 @@ export function installPassports(app, pool, config, chain) {
   });
   app.get("/pasaporte/:network/:contract/:id",respond("html"));
   app.get("/api/v1/passports/:id",respond("data"));
+  app.get("/api/v1/passports/:id/integrity",respond("integrity"));
   app.get("/api/v1/passports/:id/qr",respond("qr"));
   app.get("/api/v1/passports/:id/history",respond("history"));
   app.get(["/metadata/:id","/api/v1/metadata/:id"],respond("metadata"));
