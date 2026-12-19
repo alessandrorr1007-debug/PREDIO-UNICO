@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { mkdir, open, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Router } from "express";
@@ -10,6 +10,10 @@ import { auth, lockUser, role } from "../services/auth.js";
 const lookup = `SELECT p.id,p.owner_id,p.property_key,p.current_version,v.version_ref,v.state,v.validator_id,
  v.recipient,v.title,v.summary,v.area,v.zone,v.possible_alias FROM properties p JOIN property_versions v
  ON v.property_id=p.id AND v.version=p.current_version`;
+const kinds = ["titulo", "plano", "memoria", "identidad", "colindancias"];
+const documentQuery = `SELECT d.id,d.version,d.bytes,d.kind,LOWER(HEX(d.sha256)) sha256,r.decision,r.reason
+ FROM property_documents d LEFT JOIN document_reviews r ON r.id=(
+ SELECT MAX(id) FROM document_reviews WHERE document_id=d.id) WHERE d.property_id=?`;
 const limit = 10 * 1024 * 1024;
 const jurisdictions = new Set(["TRUJILLO-DEMO", "LIMA-DEMO", "PIURA-DEMO"]);
 
@@ -78,7 +82,7 @@ function pdf(file) {
 
 export function propertyRoutes(pool, config, chain) {
   const router = Router();
-  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: limit, files: 1, fields: 1, parts: 3 } });
+  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: limit, files: 1, fields: 2, parts: 4 } });
   router.use(auth, (req, res, next) => {
     if (req.method === "GET" && req.path === "/mine") return role("buyer", "seller")(req, res, next);
     if (req.method === "GET") return role("seller", "validator")(req, res, next);
@@ -127,7 +131,7 @@ export function propertyRoutes(pool, config, chain) {
         403, "REVIEW_UNAVAILABLE", "Acceso de revisión sin vigencia verificable.");
     }
     const [documents, decisions] = await Promise.all([
-      rows(pool, "SELECT id,version,bytes FROM property_documents WHERE property_id=?", [property.id]),
+      rows(pool, documentQuery, [property.id]),
       rows(pool, "SELECT version,decision,reason,created_at FROM reviews WHERE property_id=? ORDER BY id", [property.id]),
     ]);
     const key = hex(property.property_key);
@@ -157,6 +161,9 @@ export function propertyRoutes(pool, config, chain) {
 
   router.post("/:id/documents", upload.single("document"), async (req, res) => {
     const data = pdf(req.file);
+    const { kind } = req.body;
+    requireThat(kinds.includes(kind), 400, "INVALID_KIND", "Indica el tipo de documento.");
+    const digest = createHash("sha256").update(data).digest();
     const expected = Number(req.body.version);
     const id = randomUUID();
     const key = randomUUID();
@@ -173,9 +180,18 @@ export function propertyRoutes(pool, config, chain) {
         const { count } = await one(db, "SELECT COUNT(*) AS count FROM property_documents WHERE property_id=? AND version=?",
           [property.id, expected]);
         requireThat(count < 5, 409, "DOCUMENT_LIMIT", "El expediente admite hasta cinco PDF.");
+        const previous = await one(db, documentQuery + " AND d.version=? AND d.kind=?", [property.id, expected - 1, kind]);
+        if (previous?.decision === "observado") requireThat(previous.sha256 !== digest.toString("hex"),
+          409, "DOCUMENT_UNCHANGED", "Reemplaza el documento observado.");
+        requireThat(!await one(db, documentQuery + " AND d.version=? AND d.kind=?", [property.id, expected, kind]),
+          409, "DUPLICATE_KIND", "Ya se adjuntó este tipo.");
         await writeFile(temp, data, { flag: "wx", mode: 0o600 });
         await rename(temp, pathname);
-        await db.execute("INSERT INTO property_documents VALUES(?,?,?,?,?)", [id, property.id, expected, key, data.length]);
+        await db.execute("INSERT INTO property_documents(id,property_id,version,storage_key,bytes,kind,sha256) VALUES(?,?,?,?,?,?,?)",
+          [id, property.id, expected, key, data.length, kind, digest]);
+        if (previous?.decision === "observado") await db.execute(
+          "INSERT INTO document_reviews(document_id,actor,decision,reason) VALUES(?,?,'subsanado',?)",
+          [id, actor.id, "Reemplaza el documento observado de la versión anterior."]);
         await audit(db, actor.id, "document.upload", property.id);
       });
     } catch (error) {
@@ -184,7 +200,7 @@ export function propertyRoutes(pool, config, chain) {
       if (!committed) await unlink(pathname).catch(() => {});
       throw error;
     }
-    res.status(201).json({ id });
+    res.status(201).json({ id, kind, sha256: digest.toString("hex") });
   });
 
   router.post("/:id/submit", async (req, res) => {
@@ -195,9 +211,8 @@ export function propertyRoutes(pool, config, chain) {
       owner(property, actor);
       checkVersion(property, req.body.version);
       requireThat(property.state === "draft" && actor.wallet, 409, "INVALID_STATE", "Vincula una billetera y prepara el borrador.");
-      const document = await one(db, "SELECT id FROM property_documents WHERE property_id=? AND version=? LIMIT 1",
-        [property.id, property.current_version]);
-      requireThat(document, 409, "DOCUMENT_REQUIRED", "Adjunta al menos un PDF.");
+      const documents = await rows(db, documentQuery + " AND d.version=?", [property.id, property.current_version]);
+      requireThat(kinds.every(kind => documents.some(doc => doc.kind === kind)), 409, "DOCUMENT_REQUIRED", "Adjunta los cinco tipos de PDF.");
       const possible = await one(db, `SELECT p.id FROM properties p JOIN property_versions v
         ON v.property_id=p.id AND v.version=p.current_version
         WHERE p.id<>? AND v.state IN ('review','approved') AND v.area=? AND v.zone=? LIMIT 1`,
@@ -253,6 +268,18 @@ export function documentRoutes(pool, config, chain) {
   return router;
 }
 
+async function activeReview(db, chain, req) {
+  const actor = await lockUser(db, req);
+  const state = await chain.state(db, true);
+  const property = await current(db, req.params.id, true);
+  reviewer(property, actor);
+  checkVersion(property, req.body.version);
+  requireThat(state.fresh && state.recent && state.projection.validators[actor.wallet]?.active,
+    403, "REVIEW_UNAVAILABLE", "Validador sin vigencia.");
+  requireThat(property.state === "review", 409, "INVALID_STATE", "Expediente fuera de revisión.");
+  return { actor, property };
+}
+
 export function reviewRoutes(pool, chain) {
   const router = Router();
   router.use(auth, role("validator"));
@@ -262,6 +289,22 @@ export function reviewRoutes(pool, chain) {
       403, "REVIEW_UNAVAILABLE", "Acceso de revisión sin vigencia verificable.");
     res.json((await rows(pool, lookup +
       " WHERE v.validator_id=? AND v.state IN ('review','approved') ORDER BY p.id LIMIT 100", [req.user.id])).map(view));
+  });
+
+  router.post("/:id/documents/:documentId", async (req, res) => {
+    const { decision } = req.body;
+    requireThat(["observado", "aceptado"].includes(decision), 400, "INVALID_DECISION", "Decisión inválida.");
+    const reason = decision === "aceptado" && !req.body.reason ? "" : text(req.body.reason, 1000);
+    await transaction(pool, async db => {
+      const { actor, property } = await activeReview(db, chain, req);
+      const doc = await one(db, documentQuery + " AND d.version=? AND d.id=?",
+        [property.id, property.current_version, req.params.documentId]);
+      requireThat(doc, 404, "NOT_FOUND", "Documento no disponible.");
+      await db.execute("INSERT INTO document_reviews(document_id,actor,decision,reason) VALUES(?,?,?,?)",
+        [doc.id, actor.id, decision, reason]);
+      await audit(db, actor.id, "document." + decision, property.id);
+    });
+    res.sendStatus(204);
   });
 
   router.post("/:id/decision", async (req, res) => {

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { join } from "node:path";
 import { readdir, readFile } from "node:fs/promises";
 import { loadEnvFile } from "node:process";
 import { pathToFileURL } from "node:url";
@@ -7,6 +8,7 @@ import { databaseOptions, one } from "../backend/db.js";
 
 const directory = new URL("../database/migrations/", import.meta.url);
 export const appPermissions = {
+  document_reviews: "SELECT, INSERT",
   commercial_profiles: "SELECT, INSERT",
   users: "SELECT, INSERT, UPDATE", sessions: "SELECT, INSERT, DELETE", challenges: "SELECT, INSERT, UPDATE",
   audit_log: "SELECT, INSERT", properties: "SELECT, INSERT, UPDATE", property_identifiers: "SELECT, INSERT",
@@ -35,7 +37,24 @@ export async function migrate(db, name) {
         continue;
       }
       // MySQL confirma DDL por separado. CREATE IF NOT EXISTS permite reanudar una instalación interrumpida.
-      for (const statement of content.split(";").map((item) => item.trim()).filter(Boolean)) await db.query(statement);
+      for (const statement of content.split(";").map((item) => item.trim()).filter(Boolean)) {
+        if (file === "007_documents.sql" && statement.startsWith("ALTER")) {
+          const column = await one(db, "SELECT IS_NULLABLE nullableFlag FROM information_schema.columns WHERE table_schema=? AND table_name='property_documents' AND column_name='sha256'", [name]);
+          if (statement.includes("ADD COLUMN") && column) continue;
+          if (statement.includes("MODIFY")) {
+            if (column?.nullableFlag === "NO") continue;
+            // No inferir categorías para PDFs históricos. Reanudar si faltó un archivo o permiso.
+            const [legacy] = await db.query("SELECT id,storage_key,bytes FROM property_documents WHERE sha256 IS NULL");
+            for (const doc of legacy) {
+              const data = await readFile(join(process.env.PRIVATE_STORAGE_DIR, doc.storage_key));
+              if (data.length !== doc.bytes) throw new Error("PDF histórico incompleto");
+              await db.execute("UPDATE property_documents SET sha256=? WHERE id=? AND sha256 IS NULL",
+                [createHash("sha256").update(data).digest(), doc.id]);
+            }
+          }
+        }
+        await db.query(statement);
+      }
       await db.execute("INSERT INTO schema_migrations(version,checksum) VALUES(?,?)", [file, digest]);
     }
   } finally {

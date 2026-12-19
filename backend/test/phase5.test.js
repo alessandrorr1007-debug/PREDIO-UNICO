@@ -6,7 +6,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -114,8 +114,9 @@ function card(code, zone = "Sector ficticio norte") {
     identifiers: [{ kind: "registry", authority: "REG-DEMO", jurisdiction: "TRUJILLO-DEMO", code }] };
 }
 
-function document(content = "%PDF-1.7\n%%EOF", version = 1) {
+function document(content = "%PDF-1.7\n%%EOF", version = 1, kind = "titulo") {
   const form = new FormData();
+  form.set("kind", kind);
   form.set("version", version.toString());
   form.set("document", new Blob([content], { type: "application/pdf" }), "archivo.pdf");
   return form;
@@ -265,6 +266,13 @@ test("expedientes, PDF privado, subsanación, aprobación firmada y emisión rea
   await api("POST", `/properties/${property.id}/submit`, { version: 1 }, seller, 409);
   await api("POST", `/properties/${property.id}/documents`, document("<html>"), seller, 400);
   const doc = (await api("POST", `/properties/${property.id}/documents`, document(), seller, 201)).data;
+  assert.equal(doc.sha256, createHash("sha256").update("%PDF-1.7\n%%EOF").digest("hex"));
+  await api("POST", `/properties/${property.id}/submit`, { version: 1 }, seller, 409);
+  await api("POST", `/properties/${property.id}/documents`, document(), seller, 409);
+  await api("POST", `/properties/${property.id}/documents`, document(undefined, 1, "otro"), seller, 400);
+  for (const kind of ["plano","memoria","identidad","colindancias"]) {
+    await api("POST", `/properties/${property.id}/documents`, document(undefined, 1, kind), seller, 201);
+  }
   await api("GET", `/documents/${doc.id}`, null, buyer, 404);
   await api("GET", `/documents/${doc.id}`, null, admin, 404);
   await api("POST", `/properties/${property.id}/submit`, { version: 1 }, seller);
@@ -272,11 +280,15 @@ test("expedientes, PDF privado, subsanación, aprobación firmada y emisión rea
   const downloaded = await api("GET", `/documents/${doc.id}`, null, validator);
   assert.equal(downloaded.data, "%PDF-1.7\n%%EOF");
   assert.match(downloaded.response.headers.get("content-disposition"), /^attachment/);
+  await api("POST", `/review/${property.id}/documents/${doc.id}`, { version: 1, decision: "observado", reason: "Aclarar área" }, validator, 204);
   await api("POST", `/review/${property.id}/decision`, { version: 1, decision: "observed", reason: "Aclarar área." }, validator);
   const revised = await api("POST", `/properties/${property.id}/revise`, { version: 1 }, seller, 201);
   assert.equal(revised.data.version, 2);
   await api("PATCH", `/properties/${property.id}/draft`, { ...card("REG-00000001"), version: 1 }, seller, 409);
-  await api("POST", `/properties/${property.id}/documents`, document(undefined, 2), seller, 201);
+  await api("POST", `/properties/${property.id}/documents`, document(undefined, 2), seller, 409);
+  for (const kind of ["titulo","plano","memoria","identidad","colindancias"]) {
+    await api("POST", `/properties/${property.id}/documents`, document("%PDF-1.7\n" + kind + "\n%%EOF", 2, kind), seller, 201);
+  }
   await api("POST", `/properties/${property.id}/submit`, { version: 2 }, seller);
   await api("POST", `/admin/reviews/${property.id}/assignment`, { validatorId: validator.id, version: 2 }, admin, 204);
   await api("POST", `/review/${property.id}/decision`, { version: 2, decision: "approved", reason: "Reglas académicas satisfechas." }, validator);
