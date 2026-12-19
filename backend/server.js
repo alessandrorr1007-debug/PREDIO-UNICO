@@ -8,6 +8,7 @@ import { makePool } from "./db.js";
 import { protectedProfile, vault } from "./sepolia-signers.js";
 import { getAddress, Wallet } from "ethers";
 
+let wifi;
 let pool;
 let chain;
 try {
@@ -20,7 +21,7 @@ try {
     if (v2) {
       if (!existsSync(vault)) throw new Error("Faltan firmantes protegidos.");
       env = protectedProfile(parseEnv(readFileSync(".env.sepolia-v2", "utf8")));
-      const previous = parseEnv(readFileSync(".env.sepolia", "utf8"));
+      const previous = existsSync(".env.sepolia") ? parseEnv(readFileSync(".env.sepolia", "utf8")) : {};
       const manifest = JSON.parse(readFileSync("deployments/sepolia-v2.json", "utf8"));
       const old = JSON.parse(readFileSync("deployments/sepolia.json", "utf8"));
       if (env.PRIVATE_STORAGE_DIR !== "storage/private/sepolia-v2/documents" ||
@@ -63,21 +64,43 @@ try {
   if (config.chainId === 11155111 && env.PORT === "13007") {
     config.uiOrigin = "http://127.0.0.1:13007";
   }
+  const demo = v2 && process.argv.includes("--demo");
+  if (demo) {
+    const { migrateV2 } = await import("../scripts/sepolia/migrate-v2.mjs");
+    await migrateV2(env);
+  }
   pool = makePool(env);
   chain = await createChain(pool, config);
   await chain.sync();
+  if (demo && process.argv.includes("--wifi")) {
+    const { wifiServer, wifiAddress } = await import("../scripts/pasaporte-wifi.mjs");
+    const ip = wifiAddress();
+    if (ip) {
+      wifi = await wifiServer(ip);
+      config.wifiLink = wifi.link;
+      console.log("QR públicos temporales en", ip, "puerto 13011. Ctrl+C para cerrar.");
+    }
+  }
   const app = createApp({ pool, config: { ...config, onError: ({ requestId, code }) => console.error(requestId, code) }, chain });
   const port = Number(env.PORT || 3000);
-  const server = app.listen(port, "127.0.0.1", () => console.log(`PredioÚnico API en http://127.0.0.1:${port}`));
+  const server = app.listen(port, "127.0.0.1", async () => {
+    console.log(`PredioÚnico API en http://127.0.0.1:${port}`);
+    if (demo && process.argv.includes("--browser")) {
+      const { spawn } = await import("node:child_process");
+      spawn("explorer.exe", [config.origin], { windowsHide:true }).on("error", () => console.warn("Abre", config.origin));
+    }
+  });
   const timer = setInterval(() => chain.sync().catch(() => {}), 4000);
   for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => {
     clearInterval(timer);
+    wifi?.server.close();
     server.close(async () => {
       chain.close();
       await pool.end();
     });
   });
 } catch {
+  wifi?.server.close();
   console.error("No se pudo iniciar la API. Revisa configuración privada, migraciones y manifiesto.");
   chain?.close();
   await pool?.end();

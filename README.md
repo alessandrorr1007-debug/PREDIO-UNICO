@@ -6,6 +6,46 @@ El frontend y la API se sirven juntos en [127.0.0.1:13007](http://127.0.0.1:1300
 El servidor consulta Ethereum Sepolia por HTTPS. Se necesita Internet para la
 cadena, MetaMask y [Sepolia Etherscan](https://sepolia.etherscan.io).
 
+## Actualizar y presentar desde otra PC
+
+En Windows, cierra la demo anterior con Ctrl+C. Desde la raíz del repositorio
+en `main`, ejecuta en PowerShell
+
+```powershell
+git pull origin main
+npm.cmd run demo
+```
+
+Mantén la terminal abierta. El lanzador instala dependencias con `npm ci` al
+primer uso y al cambiar Node o los manifiestos npm. Comprueba MySQL local,
+aplica las migraciones pendientes de V2 y abre el navegador. En otra terminal
+ejecuta `npm.cmd run demo:check` antes de presentar. Si falla la instalación
+o faltan paquetes, ejecuta `npm.cmd ci` y repite el arranque.
+
+### Preparación privada de la PC anfitriona (una vez)
+
+1. Instala Git, Node.js 24 con npm, MySQL 8.4 local en 3306 y MetaMask con
+   las cuentas de prueba de Sepolia. Usa Internet y una Wi-Fi de confianza.
+2. Git no transfiere datos ni secretos. Prepara por un canal privado los RPC,
+   la dirección de administrador y las dos direcciones públicas de firma en
+   `.env`, el perfil de ejecución `.env.sepolia-v2` y
+   `storage/private/sepolia-v2/migrate.env`. Conserva los archivos existentes.
+   El migrador debe coincidir en `DB_HOST`, `DB_PORT`, `DB_NAME` y `DB_USER`
+   con V2 y añadir su propio `DB_MIGRATION_USER` y `DB_MIGRATION_PASSWORD`.
+   Usa credenciales locales y, si corresponde, la clave pública verificada
+   de **ese** servidor MySQL. La demo no requiere la clave de despliegue.
+3. Para ver los mismos expedientes restaura en una instancia vacía el respaldo
+   de `predio_unico_sepolia_v2` con su tabla `schema_migrations`, prepara las
+   cuentas y permisos de aplicación y migración, conserva el mismo
+   `PROPERTY_HMAC_SECRET` y recupera `storage/private/sepolia-v2/documents`.
+   No importes encima de una base existente. Para un esquema nuevo sin datos
+   consulta **Configuración de V2**. La cadena por sí sola no recupera expedientes.
+4. El archivo `signers.dpapi` pertenece al usuario y equipo originales. No lo
+   copies. Si falta, el arranque solicita al responsable autorizado las dos
+   claves originales de prueba, primero aprobación y después aceptación, con
+   entrada oculta. Comprueba sus direcciones y las protege en Windows.
+   No generes firmantes nuevos ni redespliegues los contratos.
+
 ## Comprobar la demostración de Sepolia V2
 
 - `npm run demo:check` consulta el servicio MySQL, la API, el perfil V2 y la sincronización. No arranca servicios ni abre el navegador. Para iniciar la aplicación usa `npm run demo`.
@@ -13,7 +53,17 @@ cadena, MetaMask y [Sepolia Etherscan](https://sepolia.etherscan.io).
 
 ### Compartir un pasaporte por Wi-Fi
 
-Con V2 en ejecución, usa `npm run demo:qr -- 2` para compartir el NFT 2 o sustituye el número por el del NFT que quieras mostrar. Si hay varias interfaces, añade la IPv4 privada de la PC al final del comando. Abre en la PC el enlace temporal que imprime la terminal y muestra ese QR. El QR normal sigue apuntando a localhost.
+Con `npm.cmd run demo`, abre el pasaporte y escanea su QR desde un celular en
+la misma Wi-Fi. El lanzador muestra la IPv4 elegida. Si la selección es ambigua
+el QR queda local. Para elegir otra interfaz, detén la demo, define
+`$env:PREDIO_WIFI_IP = '<IPv4 privada de la PC>'` en esa terminal y vuelve
+a arrancar. Al cambiar de red quita la selección con
+`Remove-Item Env:PREDIO_WIFI_IP -ErrorAction SilentlyContinue`, reinicia y
+recarga la ficha. Los QR descargados caducan al cerrar el proceso.
+
+Usa `npm.cmd run demo -- -SinWifi` para mantener todo local. En ese modo,
+si quieres compartir únicamente el NFT 2, ejecuta en otra terminal
+`npm.cmd run demo:qr -- 2` y abre el enlace que imprime.
 
 Usa una red de confianza. La ficha y su historial público se sirven por HTTP en la dirección elegida, puerto 13011. Cualquier persona con el enlace y acceso a esa red puede leerlos mientras el proceso esté abierto. El acceso depende del firewall y del aislamiento entre clientes de la red. No se cambian reglas de Windows. Ctrl+C cierra el servidor y el enlace caduca.
 
@@ -45,7 +95,7 @@ MySQL ni Etherscan. El acuerdo 2 de Sepolia conserva su propio vencimiento.
 
 ## Instalación
 
-En esta PC, `npm start` usa el [despliegue V2](deployments/sepolia-v2.json)
+El arranque directo `npm start` usa el [despliegue V2](deployments/sepolia-v2.json)
 con `.env.sepolia-v2` y MySQL `predio_unico_sepolia_v2`. Si ya está
 aprovisionado, pasa a **Ejecución y MetaMask**. Conserva los firmantes
 protegidos en Windows. Generar otras claves impediría validar las firmas
@@ -94,9 +144,8 @@ if (!(Test-Path .env.sepolia)) { Copy-Item .env.example .env.sepolia }
 ## Ejecución y MetaMask
 
 En Windows con V2 ya configurado, ejecuta `npm.cmd run demo` desde la raíz.
-El lanzador comprueba MySQL en 3306, inicia la aplicación si hace falta,
-verifica la red y los dos contratos y abre el navegador. Si el puerto lo
-ocupa otro perfil, se detiene el lanzador sin cerrar ese proceso.
+Si el puerto 13007 está ocupado, el lanzador se detiene sin cerrar ese proceso.
+Usa `npm.cmd run demo:check` para verificar la red y los dos contratos.
 Usa `npm.cmd run demo -- -SinNavegador` para comprobar el arranque sin abrir
 una pestaña. La alternativa en primer plano es la siguiente.
 

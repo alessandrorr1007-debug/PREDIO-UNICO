@@ -21,7 +21,9 @@ test("Windows protege ambos firmantes y detecta claves cruzadas o duplicadas", {
   const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
     `foreach ($v in [Console]::In.ReadToEnd().Split(',')) {
       ConvertFrom-SecureString (ConvertTo-SecureString -String $v -AsPlainText -Force)
-    }`], { input: [a.privateKey, b.privateKey.slice(2)].join(","), windowsHide:true });
+    }`], { input: [a.privateKey, b.privateKey.slice(2)].join(","), windowsHide:true,
+      // Use Windows PowerShell's bundled security module even when launched from pwsh.
+      env: {...process.env, PSModulePath: process.env.SystemRoot + "\\System32\\WindowsPowerShell\\v1.0\\Modules"} });
   assert.equal(result.status, 0);
   const pair = result.stdout.toString().trim().split(/\r?\n/);
   const keys = unseal(pair, profile);

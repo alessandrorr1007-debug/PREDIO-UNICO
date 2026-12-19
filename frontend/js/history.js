@@ -43,8 +43,8 @@ export function renderPassport(p,{wifi=false}={}) {
       <aside><img src="${base}/qr" width="192" height="192" alt="Código QR del pasaporte del NFT ${p.tokenId}">
         <strong>Escanea para abrir</strong>
         <a class="button secondary" href="${base}/qr" download="predio-${p.chainId}-${p.tokenId}.png">Descargar QR</a>
-        ${/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(p.url) ? "<small>Este QR abre la ficha en la PC que ejecuta PredioÚnico.</small>" : ""}
-        ${!wifi && p.url.startsWith("http://127.0.0.1:13007/") ? `<details><summary>Compartir por Wi-Fi</summary>
+        ${p.wifiQR ? "<small>Escanea desde la misma red Wi-Fi mientras la demo esté abierta.</small>" : /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(p.url) ? "<small>Este QR abre la ficha en la PC que ejecuta PredioÚnico.</small>" : ""}
+        ${!wifi && !p.wifiQR && p.url.startsWith("http://127.0.0.1:13007/") ? `<details><summary>Compartir por Wi-Fi</summary>
         <p>En la carpeta del proyecto ejecuta <code>npm run demo:qr -- ${h(p.tokenId)}</code> y abre el enlace temporal para mostrar el QR al celular. Detén el acceso con Ctrl+C.</p></details>` : ""}
         ${wifi ? "<small>QR temporal para la misma red Wi-Fi. Actualiza la ficha para consultar cambios.</small>" :
           `<a href="/metadata/${p.tokenId}">Metadatos ERC-721</a>`}</aside>

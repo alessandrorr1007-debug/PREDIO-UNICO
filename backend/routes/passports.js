@@ -69,9 +69,9 @@ export function installPassports(app, pool, config, chain) {
       });
       if (!passport && format!=="html") missing();
       if (format==="html") return res.status(passport?200:404).type("html")
-        .send(template.replace("<!--passport-->",()=>renderPassport(passport)));
+        .send(template.replace("<!--passport-->",()=>renderPassport(passport && {...passport,wifiQR:Boolean(config.wifiLink)})));
       res.set("X-Predio-Stale",String(passport.stale));
-      if (format==="qr") return res.type("png").send(await QRCode.toBuffer(passport.url,{width:480,margin:4,errorCorrectionLevel:"M"}));
+      if (format==="qr") return res.type("png").send(await QRCode.toBuffer(config.wifiLink?.(passport.tokenId) ?? passport.url,{width:480,margin:4,errorCorrectionLevel:"M"}));
       if (format==="metadata") return res.json(metadata(passport));
       if (format==="history") return res.json({id:passport.id,stale:passport.stale,events:passport.events});
       res.json(passport);

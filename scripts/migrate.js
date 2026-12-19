@@ -28,7 +28,10 @@ export async function migrate(db, name) {
       const digest = createHash("sha256").update(content).digest();
       const previous = await one(db, "SELECT checksum FROM schema_migrations WHERE version=?", [file]);
       if (previous) {
-        if (!previous.checksum.equals(digest)) throw new Error(`Checksum incompatible: ${file}`);
+        // Windows puede cambiar solo los finales de línea al clonar el repositorio.
+        const lf = content.replaceAll("\r\n", "\n");
+        if (![lf, lf.replaceAll("\n", "\r\n")].some(sql =>
+          previous.checksum.equals(createHash("sha256").update(sql).digest()))) throw new Error(`Checksum incompatible: ${file}`);
         continue;
       }
       // MySQL confirma DDL por separado. CREATE IF NOT EXISTS permite reanudar una instalación interrumpida.

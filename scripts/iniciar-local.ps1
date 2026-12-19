@@ -1,34 +1,44 @@
-param([switch]$SinNavegador, [switch]$SoloComprobar)
+param([switch]$SinNavegador, [switch]$SoloComprobar, [switch]$SinWifi)
 $ErrorActionPreference = 'Stop'
+$env:PSModulePath = Join-Path $PSHOME 'Modules'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     $url = 'http://127.0.0.1:13007'
     $manifest = Get-Content -Raw -LiteralPath 'deployments/sepolia-v2.json' | ConvertFrom-Json
-    $node = Join-Path $PWD '.cache/runtime/node_modules/node-win-x64/bin/node.exe'
-    if (!(Test-Path -LiteralPath $node)) { $node = (Get-Command node.exe).Source }
-    $mysql = Get-Service -Name MySQL80 -ErrorAction SilentlyContinue
-    if ($mysql -and $mysql.Status -eq 'Stopped' -and !$SoloComprobar) {
-        Start-Service -Name MySQL80
-        $mysql.Refresh()
-    }
-    if ($mysql) { Write-Output "MySQL80 | estado $($mysql.Status) | inicio $($mysql.StartType)" }
     if (!$SoloComprobar) {
-        for ($i=0; $i -lt 20; $i++) {
-            if (Get-NetTCPConnection -LocalPort 3306 -State Listen -ErrorAction SilentlyContinue) { break }
-            Start-Sleep -Seconds 1
+        if (Get-NetTCPConnection -LocalPort 13007 -State Listen -ErrorAction SilentlyContinue) {
+            throw 'Puerto 13007 ocupado. Cierra la demo anterior antes de actualizar o usa npm run demo:check.'
         }
-    }
-    if (!(Get-NetTCPConnection -LocalPort 3306 -State Listen -ErrorAction SilentlyContinue)) {
-        throw 'MySQL local no escucha en 3306. Comprueba el servicio antes de continuar.'
-    }
-    if (!(Get-NetTCPConnection -LocalPort 13007 -State Listen -ErrorAction SilentlyContinue)) {
-        if ($SoloComprobar) { throw 'API local apagada. Ejecuta npm run demo.' }
-        $server = Start-Process -WindowStyle Hidden -FilePath $node -ArgumentList 'backend/server.js','--sepolia-v2' -WorkingDirectory $PWD -PassThru
-        for ($i=0; $i -lt 60; $i++) {
-            Start-Sleep -Seconds 1
-            if ($server.HasExited) { throw 'V2 no pudo iniciar. Revisa el perfil local, MySQL y los firmantes.' }
-            if (Get-NetTCPConnection -LocalPort 13007 -State Listen -ErrorAction SilentlyContinue) { break }
+        $stamp = 'node_modules/.predio-lock'
+        $hash = ((Get-FileHash package-lock.json,package.json).Hash -join '-') + (node -v)
+        if (!(Test-Path $stamp) -or (Get-Content $stamp -Raw).Trim() -ne $hash -or !(Test-Path node_modules/.package-lock.json)) {
+            npm.cmd ci --no-audit --no-fund --include=dev
+            if ($LASTEXITCODE) { throw 'Fallo npm ci. Revisa Node, npm y la conexion.' }
+            Set-Content -Path $stamp -Value $hash
         }
+        foreach ($file in @('.env','.env.sepolia-v2','storage/private/sepolia-v2/migrate.env')) {
+            if (!(Test-Path -LiteralPath $file)) { throw "Falta $file. Consulta la preparacion privada del README." }
+        }
+        if (!(Get-NetTCPConnection -LocalPort 3306 -State Listen -ErrorAction SilentlyContinue)) {
+            $services = @(Get-Service -Name 'MySQL*' -ErrorAction SilentlyContinue | Where-Object DisplayName -NotMatch 'Router')
+            if ($services.Count -eq 1 -and $services[0].Status -eq 'Stopped') {
+                Start-Service -InputObject $services[0]
+            }
+            for ($i=0; $i -lt 15; $i++) {
+                if (Get-NetTCPConnection -LocalPort 3306 -State Listen -ErrorAction SilentlyContinue) { break }
+                Start-Sleep -Seconds 1
+            }
+            if ($i -eq 15) { throw 'Inicia MySQL local en el puerto 3306.' }
+        }
+        if (!(Test-Path 'storage/private/sepolia-v2/signers.dpapi')) {
+            & "$PSScriptRoot/sepolia/protect.ps1"
+        }
+        $flags = @('--sepolia-v2','--demo')
+        if (!$SinWifi) { $flags += '--wifi' }
+        if (!$SinNavegador) { $flags += '--browser' }
+        & node backend/server.js @flags
+        if ($LASTEXITCODE) { throw 'No se pudo ejecutar la demo V2.' }
+        return
     }
     $chain = Invoke-RestMethod "$url/api/v1/chain/config" -MaximumRedirection 0 -TimeoutSec 10
     if ($chain.chainId -ne 11155111 -or $chain.nft -ne $manifest.contracts.PredioNFT.address -or
@@ -40,7 +50,7 @@ try {
     if ($SoloComprobar -and $health.stale) { throw 'Sepolia sin sincronizar. Repite la comprobacion en unos segundos.' }
     if ($health.stale) { Write-Warning 'Sincronizando Sepolia. Espera antes de firmar.' }
     Write-Output "PredioUnico V2 | $url | MySQL OK | Sepolia | bloque $($health.height)"
-    if (!$SinNavegador -and !$SoloComprobar) { Start-Process -FilePath $url }
+
 } finally {
     Pop-Location
 }
