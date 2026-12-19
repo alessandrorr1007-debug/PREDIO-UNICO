@@ -10,14 +10,11 @@ import { auth, lockUser, role } from "../services/auth.js";
 import { freeze } from "../services/integrity.js";
 import { findOverlaps, geometryHash, normalizePolygon } from "../services/geometry.js";
 
-const checklistItems = ["documental", "geografica", "identidad", "colindancias"];
+import { checklist, checklistItems, documentQuery, kinds } from "../services/checklist.js";
+
 const lookup = `SELECT p.id,p.owner_id,p.property_key,p.current_version,v.version_ref,v.state,v.validator_id,
  v.recipient,v.title,v.summary,v.area,v.zone,v.possible_alias,v.geometry,v.geometry_hash,v.area_calc FROM properties p JOIN property_versions v
  ON v.property_id=p.id AND v.version=p.current_version`;
-const kinds = ["titulo", "plano", "memoria", "identidad", "colindancias"];
-const documentQuery = `SELECT d.id,d.version,d.bytes,d.kind,LOWER(HEX(d.sha256)) sha256,r.actor,r.decision,r.reason
- FROM property_documents d LEFT JOIN document_reviews r ON r.id=(
- SELECT MAX(id) FROM document_reviews WHERE document_id=d.id) WHERE d.property_id=?`;
 const limit = 10 * 1024 * 1024;
 const jurisdictions = new Set(["TRUJILLO-DEMO", "LIMA-DEMO", "PIURA-DEMO"]);
 
@@ -285,20 +282,6 @@ async function activeReview(db, chain, req) {
   return { actor, property };
 }
 
-async function checklist(db, property) {
-  const args = [property.id, property.current_version];
-  const saved = await rows(db, "SELECT item,checked,note FROM review_checklist WHERE property_id=? AND version=? AND actor=?",
-    [...args, property.validator_id]);
-  const docs = await rows(db, documentQuery + " AND d.version=?", args);
-  const accepted = docs.filter(doc => doc.decision === "aceptado" && doc.actor === property.validator_id).map(doc => doc.kind);
-  const items = checklistItems.map(item => {
-    const entry = saved.find(row => row.item === item);
-    return { item, checked: Boolean(entry?.checked), note: entry?.note ?? "" };
-  });
-  return { version: property.current_version, items, accepted,
-    complete: items.every(entry => entry.checked) && kinds.every(kind => accepted.includes(kind)) };
-}
-
 async function requireApproval(db, property, actor, body) {
   requireThat((await checklist(db, property)).complete, 409, "CHECKLIST_INCOMPLETE", "Completa la lista y acepta los cinco documentos.");
   const valid = property.geometry && Number(property.area_calc) > 0 && property.geometry_hash?.equals(
@@ -422,6 +405,15 @@ export function reviewRoutes(pool, chain) {
 
 export function reviewAdmin(pool, chain) {
   const router = Router();
+  router.get("/observations", async (_req, res) => {
+    const observations = await rows(pool, `SELECT property_id,version,kind,reason,created_at FROM (
+      SELECT property_id,version,NULL AS kind,reason,created_at FROM reviews WHERE decision='observed'
+      UNION ALL
+      SELECT d.property_id,d.version,d.kind,r.reason,r.created_at FROM document_reviews r
+      JOIN property_documents d ON d.id=r.document_id WHERE r.decision='observado'
+    ) history ORDER BY created_at DESC LIMIT 100`);
+    res.json(observations);
+  });
   router.get("/reviews", async (_req, res) => {
     const queue = await rows(pool, `SELECT p.id,p.current_version,v.state,v.zone,v.validator_id FROM properties p
       JOIN property_versions v ON v.property_id=p.id AND v.version=p.current_version

@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { checklist } from "../services/checklist.js";
+import { normalizePolygon } from "../services/geometry.js";
 import { integrity } from "../services/integrity.js";
 import QRCode from "qrcode";
 import { one, rows, transaction } from "../db.js";
@@ -59,13 +61,22 @@ export function installPassports(app, pool, config, chain) {
         const state = await chain.state(db);
         const token = state.projection.tokens[id];
         if (!token) return null;
-        const row = await one(db,`SELECT v.property_id,v.version,v.title,v.summary,v.area,v.zone,v.geometry,v.geometry_hash FROM properties p
+        const row = await one(db,`SELECT v.property_id,v.version,v.title,v.summary,v.area,v.zone,v.geometry,v.geometry_hash,v.area_calc,v.perimeter_m,v.validator_id FROM properties p
           JOIN property_versions v ON p.id=v.property_id
           WHERE p.property_key=? AND v.version_ref=? AND v.state='approved'`,
           [buffer(token.propertyKey),buffer(token.versionRef)]);
         if (!row) return null;
         const p = passportFields(row,chain,id,config.origin,!state.fresh || !state.recent);
         if (format === "integrity") return { stale: p.stale, ...await integrity(db, config.storage, row, token, chain, id) };
+        if (format === "data" || format === "html") {
+          p.geometry = row.geometry ? normalizePolygon(row.geometry) : null;
+          p.areaCalc = row.area_calc == null ? null : Number(row.area_calc);
+          p.perimeter = row.perimeter_m == null ? null : Number(row.perimeter_m);
+          const review = await checklist(db, { id: row.property_id, current_version: row.version, validator_id: row.validator_id });
+          p.requirements = { complete: review.complete, accepted: review.accepted,
+            checklist: review.items.map(({ item, checked }) => ({ item, checked })) };
+          p.integrity = await integrity(db, config.storage, row, token, chain, id);
+        }
         if (format==="html" || format==="history") p.events=await history(db,chain,id,state.height);
         return p;
       });

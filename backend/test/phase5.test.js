@@ -320,6 +320,13 @@ test("expedientes, PDF privado, subsanación, aprobación firmada y emisión rea
 
 test("pasaporte anónimo, QR, metadatos y ficha inexistente", async () => {
   const {data:p}=await api("GET","/passports/1");
+  assert.equal(p.geometry.type, "Polygon");
+  assert(p.areaCalc > 0 && p.perimeter > 0 && p.requirements.complete && p.integrity.matches);
+  assert.equal(p.requirements.accepted.length, 5);
+  assert(!JSON.stringify(p).includes('"note"'));
+  await api("GET", "/admin/observations", null, buyer, 403);
+  const observations = (await api("GET", "/admin/observations", null, admin)).data;
+  assert.deepEqual(observations.map(o => o.kind), [null, "titulo"]);
   const verify = async () => (await api("GET", "/passports/1/integrity")).data;
   assert.deepEqual(await verify(), { stale: false, legacy: false, verifiable: true, matches: true });
   const file = await one(pool, "SELECT storage_key FROM property_documents WHERE property_id=? AND version=2 LIMIT 1", [property.id]);
