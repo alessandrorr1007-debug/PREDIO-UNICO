@@ -12,7 +12,69 @@ const {PredioNFT:nft,PredioMarketplace:market}=manifest.contracts;
 const abi=record=>new Interface(JSON.parse(read("deployments/"+record.abi)));
 const token=abi(nft), exchange=abi(market);
 const price=75000000000000000n;
-const env=parseEnv(read(".env"));
+let env;
+
+// Este modo no usa direcciones de roles de otra instalación ni requiere firmantes.
+async function chainOnly() {
+  const urls=[env.SEPOLIA_RPC_URL,env.SEPOLIA_RPC_FALLBACK_URL].map(raw=>new URL(raw));
+  assert.notEqual(urls[0].hostname,urls[1].hostname);
+  const providers=urls.map(url=>{
+    assert(url.protocol==="https:" && /sepolia/i.test(url.hostname) && !/mainnet/i.test(url.hostname));
+    return async (method,params)=>{
+      const res=await fetch(url,{method:"POST",redirect:"error",signal:AbortSignal.timeout(12000),
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});
+      const {result}=await res.json();
+      assert(res.ok && result);
+      return result;
+    };
+  });
+  const heights=await Promise.all(providers.map(async rpc=>Number(await rpc("eth_blockNumber",[]))));
+  assert(Math.abs(heights[0]-heights[1])<=5);
+  const tag="0x"+Math.min(...heights).toString(16);
+  async function check(rpc) {
+    async function event(hash,name) {
+      const receipt=await rpc("eth_getTransactionReceipt",[hash]);
+      assert.equal(receipt.status,"0x1");
+      assert.equal(receipt.transactionHash,hash);
+      const log=receipt.logs.find(l=>l.address.toLowerCase()===market.address.toLowerCase()
+        && l.topics[0]===exchange.getEvent(name).topicHash);
+      const args=exchange.parseLog(log).args;
+      assert.equal(args.agreementId,2n);
+      return args;
+    }
+    async function call(record,iface,method,arg) {
+      const data=iface.encodeFunctionData(method,[arg]);
+      return iface.decodeFunctionResult(method,await rpc("eth_call",[{to:record.address,data},tag]))[0];
+    }
+    assert.equal(BigInt(await rpc("eth_chainId",[])),11155111n);
+    const header=await rpc("eth_getBlockByNumber",[tag,false]);
+    assert.equal(BigInt(header.number),BigInt(tag));
+    const age=Date.now()/1000-Number(header.timestamp);
+    assert(age>=-30 && age<180);
+    const accepted=await event("0x171ff9f52a6f20283880d95b63f296c833c5e00b193be8ae7acbc52f41762ae3","AgreementAccepted");
+    const deposited=await event("0xa84c9987ac9e1d3ec535375f71c0dd91c2f49c39626c740abab52a60a9f54014","DepositReceived");
+    const a=await call(market,exchange,"getAgreement",2);
+    for (const key of ["buyer","seller","tokenId","priceWei","expiresAt"]) assert.equal(a[key],accepted[key]);
+    assert.equal(deposited.buyer,a.buyer);
+    assert.equal(deposited.priceWei,price);
+    assert.equal(a.priceWei,price);
+    assert.equal(a.tokenId,2n);
+    assert([2n,5n].includes(a.state));
+    assert.equal(await call(nft,token,"ownerOf",2),a.seller);
+    const credit=await call(market,exchange,"claimableWei",a.buyer);
+    return {hash:header.hash,time:Number(header.timestamp),buyer:a.buyer,seller:a.seller,
+      deadline:Number(a.expiresAt),state:a.state,credit};
+  }
+  const [a,b]=await Promise.all(providers.map(check));
+  assert.deepEqual(a,b);
+  console.log("Dos RPC coinciden en el bloque",Number(tag),"· Depósito de 0,075 SepoliaETH confirmado.");
+  console.log("Titular vendedor",a.seller,"· Comprador",a.buyer,"· Crédito total",formatEther(a.credit));
+  console.log("Vencimiento UTC",new Date(a.deadline*1000).toISOString());
+  if (a.state===2n) console.log(a.time<a.deadline ? "Aún no vence. No liquidar." :
+    "Vencido. Solicitar autorización para cerrar por vencimiento el acuerdo 2.");
+  else console.log("Acuerdo cerrado por vencimiento. Verificar los recibos de crédito y retiro antes de actuar.");
+  console.log("Solo cadena. No se comprobaron MySQL ni Etherscan. No se enviaron transacciones.");
+}
 
 async function inspect(url,block,sale,events){
   const endpoint=new URL(url);
@@ -109,10 +171,16 @@ async function verify(db){
 }
 
 try {
-  const profile=parseEnv(read(".env.sepolia-v2"));
-  assert(profile.DB_HOST==="127.0.0.1" && profile.DB_NAME==="predio_unico_sepolia_v2");
-  const db=makePool(profile);
-  try { await verify(db); } finally { await db.end(); }
+  if (process.argv.includes("--cadena")) {
+    env=parseEnv(read(process.env.PREDIO_RPC_PROFILE || ".env"));
+    await chainOnly();
+  } else {
+    env=parseEnv(read(".env"));
+    const profile=parseEnv(read(".env.sepolia-v2"));
+    assert(profile.DB_HOST==="127.0.0.1" && profile.DB_NAME==="predio_unico_sepolia_v2");
+    const db=makePool(profile);
+    try { await verify(db); } finally { await db.end(); }
+  }
 } catch(error) {
   console.error("Comprobación incompleta.",error.code || error.name,error.stack?.match(/devolucion\.mjs:\d+/)?.[0]);
   process.exitCode=1;

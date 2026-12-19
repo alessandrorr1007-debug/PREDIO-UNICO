@@ -28,10 +28,13 @@ export function nftReader() {
         }
         const [chain,tag] = await Promise.all([rpc("eth_chainId",[]),rpc("eth_blockNumber",[])]);
         if (BigInt(chain)!==BigInt(manifest.chainId) || !/^0x[0-9a-f]+$/i.test(tag)) continue;
-        const data = abi.encodeFunctionData("ownerOf",[token]);
-        const raw = await rpc("eth_call",[{to:nft.address,data},tag]);
-        const [owner] = abi.decodeFunctionResult("ownerOf",raw);
-        return {owner:getAddress(owner),block:BigInt(tag).toString()};
+        async function call(method) {
+          const data = abi.encodeFunctionData(method,[token]);
+          const raw = await rpc("eth_call",[{to:nft.address,data},tag]);
+          return abi.decodeFunctionResult(method,raw)[0];
+        }
+        const [owner,uri] = await Promise.all([call("ownerOf"),call("tokenURI")]);
+        return {owner:getAddress(owner),uri,block:BigInt(tag).toString()};
       } catch { /* Intentar el segundo RPC sin revelar la URL privada. */ }
     }
     throw Error("No se pudo verificar el NFT de Sepolia.");

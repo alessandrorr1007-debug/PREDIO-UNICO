@@ -5,8 +5,33 @@ import jsQR from "jsqr";
 import { wifiAddress, wifiServer } from "../../scripts/pasaporte-wifi.mjs";
 import { migrationOptions } from "../../scripts/sepolia/migrate-v2.mjs";
 import { migrate } from "../../scripts/migrate.js";
+import { thumbnailServer } from "../../scripts/sepolia/miniaturas.mjs";
+import { coverPath } from "../../backend/services/metadata.js";
+import { request } from "node:http";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
+
+test("el servidor de miniaturas solo publica portadas y rechaza rutas privadas", async t => {
+  const server = thumbnailServer(() => assert.fail("No se debe consultar Sepolia"));
+  await new Promise((resolve,reject) => server.once("error",reject).listen(0,"127.0.0.1",resolve));
+  t.after(() => server.close());
+  const get = (path,host="127.0.0.1:13007",method="GET") => new Promise((resolve,reject) => {
+    request({hostname:"127.0.0.1",port:server.address().port,path,method,headers:{host}},res=>{
+      const chunks=[];
+      res.on("data",chunk=>chunks.push(chunk));
+      res.on("end",()=>resolve({code:res.statusCode,body:Buffer.concat(chunks)}));
+    }).on("error",reject).end();
+  });
+  for (const id of ["1","2"]) {
+    const result=await get(coverPath(id));
+    assert.equal(result.code,200);
+    assert.equal(result.body.toString("ascii",8,12),"WEBP");
+  }
+  for (const path of ["/.env","/api/v1/me","/metadata/3","/storage/private/sepolia-v2/signers.dpapi"])
+    assert.equal((await get(path)).code,404);
+  assert.equal((await get("/metadata/1","example.org")).code,403);
+  assert.equal((await get("/metadata/1",undefined,"POST")).code,403);
+});
 
 test("selecciona Wi-Fi, valida la selección manual y evita adaptadores virtuales", () => {
   const interfaces = {"Wi-Fi":[{address:"192.168.3.9"}], vEthernet:[{address:"172.22.0.1"}]};

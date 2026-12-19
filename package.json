@@ -20,6 +20,7 @@
     "demo:vencimiento": "node scripts/demo-vencimiento.mjs",
     "demo:fechas": "node scripts/demo-vencimiento.mjs --fechas",
     "demo:qr": "node scripts/pasaporte-wifi.mjs",
+    "demo:miniaturas": "node scripts/sepolia/miniaturas.mjs",
     "demo:check": "powershell.exe -NoProfile -File scripts/iniciar-local.ps1 -SoloComprobar",
     "demo:devolucion": "node scripts/sepolia/devolucion.mjs",
     "test:qr": "node frontend/test/wifi.mjs",

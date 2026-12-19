@@ -50,6 +50,32 @@ o faltan paquetes, ejecuta `npm.cmd ci` y repite el arranque.
 
 - `npm run demo:check` consulta el servicio MySQL, la API, el perfil V2 y la sincronización. No arranca servicios ni abre el navegador. Para iniciar la aplicación usa `npm run demo`.
 - `npm run demo:devolucion` contrasta el acuerdo 2 de Las Palmeras con MySQL, dos RPC y los recibos de Etherscan. Necesita los perfiles privados de esta instalación. Solo lee datos. El cierre y el retiro requieren operaciones separadas en MetaMask.
+- Si falta MySQL, `npm.cmd run demo:devolucion -- --cadena` verifica los recibos de aceptación y depósito, las partes, el plazo, el crédito y el titular en un bloque común de dos RPC. Lee `SEPOLIA_RPC_URL` y `SEPOLIA_RPC_FALLBACK_URL` de `.env` o del archivo indicado en `PREDIO_RPC_PROFILE`. No confirma un retiro ni ejecuta transacciones.
+
+Para devolver el depósito, espera a que la cadena alcance el plazo. Comprueba
+las direcciones completas del acuerdo 2 antes de firmar. Solicita autorización
+para **Cerrar por vencimiento**. Verifica el recibo, el titular vendedor y el
+crédito del comprador de 0,075 SepoliaETH. Solicita una segunda autorización
+para **Retirar crédito** desde la dirección compradora. Esa acción retira el
+saldo acumulado. Si el total difiere, detente y revisa los otros créditos.
+Verifica el evento de retiro, el saldo final, el gas y la sincronización.
+
+### Miniaturas locales sin el expediente
+
+La demo completa ya sirve los metadatos. Solo si está apagada y faltan los
+perfiles V2, con dependencias instaladas y los RPC configurados, ejecuta
+`npm.cmd run demo:miniaturas`. Valida el titular y la URI en Sepolia para los
+NFT 1 y 2 y sirve las portadas ilustrativas del catálogo en el puerto local
+13007. Comprueba `/metadata/1` y `/metadata/2` y abre su campo `image`.
+Detén el proceso con Ctrl+C antes de iniciar la demo.
+
+En un Android autorizado por USB, exclusivamente con este servidor limitado,
+puedes usar `adb reverse --no-rebind tcp:13007 tcp:13007` para probar las
+URI locales. Si la conexión se creó correctamente, retírala mediante
+`adb reverse --remove tcp:13007` antes de cerrar el servidor. No redirijas
+la API completa. Esto permite el acceso directo a los archivos. Una billetera
+que consulte los metadatos desde un servidor externo no podrá acceder a
+la dirección local de la PC.
 
 ### Compartir un pasaporte por Wi-Fi
 

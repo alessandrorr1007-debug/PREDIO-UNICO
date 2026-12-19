@@ -17,12 +17,15 @@ export function passportFields(row, chain, tokenId, origin, stale) {
   };
 }
 
+// Solo portadas públicas del catálogo, nunca documentos privados.
+export function coverPath(tokenId) {
+  return "/ui/assets/" + ["andes", "valle", "costa"][Number(BigInt(tokenId) % 3n)] + ".webp";
+}
+
 export function metadata(p) {
-  // Match the illustrative cover used by the catalog, never a private upload.
-  const cover = ["andes", "valle", "costa"][Number(BigInt(p.tokenId) % 3n)];
   return {
     name: p.title, description: p.summary, external_url: p.url,
-    image: new URL("/ui/assets/" + cover + ".webp", p.url).href,
+    image: new URL(coverPath(p.tokenId), p.url).href,
     attributes: [
       { trait_type: "Área (m²)", value: p.area },
       { trait_type: "Zona", value: p.zone },

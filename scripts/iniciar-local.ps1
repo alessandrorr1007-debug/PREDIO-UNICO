@@ -16,8 +16,13 @@ try {
             if ($LASTEXITCODE) { throw 'Fallo npm ci. Revisa Node, npm y la conexion.' }
             Set-Content -Path $stamp -Value $hash
         }
-        foreach ($file in @('.env','.env.sepolia-v2','storage/private/sepolia-v2/migrate.env')) {
-            if (!(Test-Path -LiteralPath $file)) { throw "Falta $file. Consulta la preparacion privada del README." }
+        $required = @('.env','.env.sepolia-v2','storage/private/sepolia-v2/migrate.env')
+        $missing = @($required | Where-Object { !(Test-Path -LiteralPath $_ -PathType Leaf) })
+        if ($missing.Count) {
+            foreach ($file in $missing) { Write-Warning "Falta $file" }
+            if (!(Test-Path 'storage/private/sepolia-v2/signers.dpapi')) { Write-Warning 'Falta storage/private/sepolia-v2/signers.dpapi' }
+            if (!(Test-Path 'storage/private/sepolia-v2/documents')) { Write-Warning 'Falta storage/private/sepolia-v2/documents para los expedientes originales.' }
+            throw 'Configuracion V2 incompleta. Consulta la preparacion privada del README.'
         }
         if (!(Get-NetTCPConnection -LocalPort 3306 -State Listen -ErrorAction SilentlyContinue)) {
             $services = @(Get-Service -Name 'MySQL*' -ErrorAction SilentlyContinue | Where-Object DisplayName -NotMatch 'Router')
