@@ -6,9 +6,30 @@ El frontend y la API se sirven juntos en [127.0.0.1:13007](http://127.0.0.1:1300
 El servidor consulta Ethereum Sepolia por HTTPS. Se necesita Internet para la
 cadena, MetaMask y [Sepolia Etherscan](https://sepolia.etherscan.io).
 
+## Comprobar la demostración de Sepolia V2
+
+- `npm run demo:check` consulta el servicio MySQL, la API, el perfil V2 y la sincronización. No arranca servicios ni abre el navegador. Para iniciar la aplicación usa `npm run demo`.
+- `npm run demo:devolucion` contrasta el acuerdo 2 de Las Palmeras con MySQL, dos RPC y los recibos de Etherscan. Necesita los perfiles privados de esta instalación. Solo lee datos. El cierre y el retiro requieren operaciones separadas en MetaMask.
+
+### Compartir un pasaporte por Wi-Fi
+
+Con V2 en ejecución, usa `npm run demo:qr -- 2` para compartir el NFT 2 o sustituye el número por el del NFT que quieras mostrar. Si hay varias interfaces, añade la IPv4 privada de la PC al final del comando. Abre en la PC el enlace temporal que imprime la terminal y muestra ese QR. El QR normal sigue apuntando a localhost.
+
+Usa una red de confianza. La ficha y su historial público se sirven por HTTP en la dirección elegida, puerto 13011. Cualquier persona con el enlace y acceso a esa red puede leerlos mientras el proceso esté abierto. El acceso depende del firewall y del aislamiento entre clientes de la red. No se cambian reglas de Windows. Ctrl+C cierra el servidor y el enlace caduca.
+
+Con los NFT 1 y 2 emitidos, Chrome y Playwright del laboratorio, `npm run test:qr` verifica las dos fichas sobre la interfaz local sin abrir Wi-Fi.
+
 ## Demostrar una devolución sin esperar 24 horas
 
-Con las dependencias instaladas y los contratos compilados (`npm run compile`),
+Para elegir la fecha manualmente, ejecuta `npm run demo:fechas` y abre
+[el selector de fechas](http://127.0.0.1:13012). Usa **Probar fecha** con la hora
+de Lima. Empieza un segundo antes del vencimiento y luego selecciona una hora
+posterior. Puedes volver atrás antes del cierre restaurando el estado financiado.
+El rango empieza en el depósito y termina siete días después del vencimiento.
+Tras cerrar y retirar, la pantalla compara los saldos y muestra el gas.
+Con la demo en su estado inicial, `node frontend/test/fechas.mjs` prueba el recorrido en Chrome.
+
+Para el recorrido guiado, con las dependencias instaladas y los contratos compilados (`npm run compile`),
 ejecuta `npm run demo:vencimiento` y abre [la demostración local](http://127.0.0.1:13010).
 Mantén la terminal abierta. El proceso crea una cadena Hardhat 31337 en memoria,
 emite el NFT local 1 y financia un acuerdo con 0,075 ETH de laboratorio.

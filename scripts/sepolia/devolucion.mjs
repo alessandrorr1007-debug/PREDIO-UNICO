@@ -1,0 +1,119 @@
+// T-025. Solo lectura del acuerdo 2 de Las Palmeras en Sepolia V2.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
+import { setTimeout as wait } from "node:timers/promises";
+import { Interface, formatEther } from "ethers";
+import { makePool, one, rows } from "../../backend/db.js";
+
+const read=file=>readFileSync(file,"utf8");
+const manifest=JSON.parse(read("deployments/sepolia-v2.json"));
+const {PredioNFT:nft,PredioMarketplace:market}=manifest.contracts;
+const abi=record=>new Interface(JSON.parse(read("deployments/"+record.abi)));
+const token=abi(nft), exchange=abi(market);
+const price=75000000000000000n;
+const env=parseEnv(read(".env"));
+
+async function inspect(url,block,sale,events){
+  const endpoint=new URL(url);
+  assert(endpoint.protocol==="https:" && /sepolia/i.test(endpoint.href) && !/mainnet/i.test(endpoint.href));
+  async function rpc(method,params){
+    const response=await fetch(endpoint,{method:"POST",redirect:"error",signal:AbortSignal.timeout(12000),
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});
+    const {result}=await response.json();
+    assert(result,"RPC sin resultado");
+    return result;
+  }
+  const tag="0x"+Number(block.height).toString(16);
+  async function call(address,iface,method,args){
+    const data=iface.encodeFunctionData(method,args);
+    const raw=await rpc("eth_call",[{to:address,data},tag]);
+    return iface.decodeFunctionResult(method,raw)[0];
+  }
+  assert.equal(BigInt(await rpc("eth_chainId",[])),11155111n);
+  const header=await rpc("eth_getBlockByNumber",[tag,false]);
+  assert.equal(header.hash,block.block_hash);
+  assert.equal(Number(header.timestamp),Number(block.block_time));
+  const a=await call(market.address,exchange,"getAgreement",[2]);
+  assert.equal(a.tokenId,2n);
+  assert.equal(a.priceWei,price);
+  assert.equal(a.expiresAt,BigInt(sale.expiresAt));
+  assert.equal(a.buyer.toLowerCase(),sale.buyer);
+  assert.equal(a.seller.toLowerCase(),sale.seller);
+  assert.equal(a.state,sale.state==="funded"?2n:5n);
+  const owner=await call(nft.address,token,"ownerOf",[2]);
+  assert.equal(owner.toLowerCase(),sale.seller);
+  const credit=await call(market.address,exchange,"claimableWei",[sale.buyer]);
+  assert.equal(credit,BigInt(block.projection.credits[sale.buyer]||0));
+  for(const e of events){
+    const receipt=await rpc("eth_getTransactionReceipt",[e.tx_hash]);
+    assert.equal(receipt.status,"0x1");
+    assert.equal(receipt.blockHash,e.hash);
+    const log=receipt.logs.find(l=>Number(l.logIndex)===e.log_index);
+    assert.equal(log.address.toLowerCase(),market.address.toLowerCase());
+    const parsed=exchange.parseLog(log);
+    assert.equal(parsed.name,e.kind);
+    for(const field of parsed.fragment.inputs){
+      assert.equal(String(parsed.args[field.name]).toLowerCase(),String(e.payload[field.name]).toLowerCase());
+    }
+  }
+}
+
+async function verify(db){
+  const b=await one(db,"SELECT * FROM chain_state WHERE id=1 AND fresh=1 AND updated_at>UTC_TIMESTAMP(6)-INTERVAL 30 SECOND");
+  assert(b,"Espera a que se sincronice la API");
+  const s=b.projection.sales["2"];
+  assert(s && ["funded","expired"].includes(s.state));
+  assert.equal(s.tokenId,"2");
+  assert.equal(BigInt(s.priceWei),price);
+  assert.equal(b.projection.tokens["2"].owner,s.seller);
+  assert.equal(s.buyer,env.SEPOLIA_BUYER_ADDRESS.toLowerCase());
+  assert.equal(s.seller,env.SEPOLIA_SELLER_ADDRESS.toLowerCase());
+  const events=await rows(db,`SELECT e.kind,e.payload,e.tx_hash,e.log_index,c.hash FROM chain_events e
+    JOIN chain_blocks c ON c.height=e.height WHERE e.height<=? AND e.address=? AND e.chain_id=11155111
+    AND ((e.kind IN ('AgreementAccepted','DepositReceived','AgreementExpired','CreditAccrued')
+    AND e.payload->>'$.agreementId'='2') OR (e.kind='CreditWithdrawn' AND e.payload->>'$.beneficiary'=?))
+    ORDER BY e.height,e.log_index`,[b.height,market.address.toLowerCase(),s.buyer]);
+  const kinds=events.map(e=>e.kind);
+  assert(kinds.includes("AgreementAccepted"));
+  const deposit=events.find(e=>e.kind==="DepositReceived");
+  assert(deposit && deposit.payload.buyer===s.buyer && BigInt(deposit.payload.priceWei)===price);
+  if(s.state==="expired"){
+    const accrued=events.find(e=>e.kind==="CreditAccrued");
+    assert(accrued && accrued.payload.beneficiary===s.buyer && BigInt(accrued.payload.amountWei)===price);
+    assert(kinds.includes("AgreementExpired"));
+  }
+  const urls=[env.SEPOLIA_RPC_URL,env.SEPOLIA_RPC_FALLBACK_URL];
+  assert.notEqual(new URL(urls[0]).hostname,new URL(urls[1]).hostname);
+  for(const url of urls) await inspect(url,b,s,events);
+  console.log("MySQL y dos RPC coinciden al bloque",b.height,"· NFT 2 en poder del vendedor");
+  const remaining=Number(s.expiresAt)-Number(b.block_time);
+  const credit=BigInt(b.projection.credits[s.buyer]||0);
+  console.log("Crédito total del comprador:",formatEther(credit),"SepoliaETH");
+  if(s.state==="funded") console.log(remaining>0 ? "Financiado. Faltan "+remaining+" segundos de bloque. No liquidar." : "Plazo cumplido. Falta cerrar por vencimiento.");
+  else if(credit>0n) console.log("Acuerdo vencido. Queda crédito por retirar.");
+  else {
+    const withdrawals=events.slice(kinds.indexOf("AgreementExpired")+1).filter(e=>e.kind==="CreditWithdrawn");
+    assert(withdrawals.reduce((sum,e)=>sum+BigInt(e.payload.amountWei),0n)>=price);
+    console.log("Reembolso acreditado y retirado. Los retiros pueden incluir otros acuerdos.");
+  }
+  assert(env.ETHERSCAN_API_KEY);
+  for(const hash of new Set(events.map(e=>e.tx_hash))){
+    const url=new URL("https://api.etherscan.io/v2/api");
+    url.search=new URLSearchParams({chainid:11155111,module:"transaction",action:"gettxreceiptstatus",txhash:hash,apikey:env.ETHERSCAN_API_KEY});
+    const data=await (await fetch(url,{redirect:"error",signal:AbortSignal.timeout(12000)})).json();
+    assert(data.status==="1" && data.result.status==="1","Recibo pendiente de verificar en Etherscan");
+    console.log("Confirmada https://sepolia.etherscan.io/tx/"+hash);
+    await wait(550);
+  }
+}
+
+try {
+  const profile=parseEnv(read(".env.sepolia-v2"));
+  assert(profile.DB_HOST==="127.0.0.1" && profile.DB_NAME==="predio_unico_sepolia_v2");
+  const db=makePool(profile);
+  try { await verify(db); } finally { await db.end(); }
+} catch(error) {
+  console.error("Comprobación incompleta.",error.code || error.name,error.stack?.match(/devolucion\.mjs:\d+/)?.[0]);
+  process.exitCode=1;
+}

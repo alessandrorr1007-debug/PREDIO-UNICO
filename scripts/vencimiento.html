@@ -16,15 +16,26 @@ time,dd{display:block;font-weight:700;margin:0}
 small,dt,summary{color:var(--muted)}
 code{overflow-wrap:anywhere;display:block}
 details{margin-top:16px} summary{cursor:pointer}
+form{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{font-weight:600;min-width:0}
+input{display:block;max-width:100%;padding:8px;border:1px solid var(--line);border-radius:8px}
+form small{width:100%}
+#proof{overflow-wrap:anywhere;padding:12px;background:var(--soft);border-radius:10px}
 </style>
 <main>
 <header><span class="brand">Predio<span>Único</span></span>Hardhat local · 31337</header>
 <h1>Devolución por vencimiento</h1>
-<p>Depósito de 0,075 ETH de prueba. Solo avanza el reloj de esta cadena local. Las cuentas son de laboratorio y los datos se mantienen en memoria.</p>
+<p>Depósito de 0,075 ETH de prueba. Cambia la hora de Hardhat sin afectar a Sepolia ni al reloj de la PC.</p>
 <section class="panel">
 <div class="times"><div>Hora del bloque en Lima<time id="now"></time></div><div>Vencimiento en Lima<time id="expiry"></time></div></div>
+<form id="clock" hidden>
+<label>Fecha y hora de prueba en Lima<input type="datetime-local" id="target" required step="1" aria-describedby="range"></label>
+<button class="button secondary" id="apply">Probar fecha</button>
+<small id="range"></small>
+</form>
 <dl><div><dt>En el contrato</dt><dd id="balance"></dd></div><div><dt>Crédito del comprador</dt><dd id="credit"></dd></div><div><dt>Titular del NFT #1 local</dt><dd>Vendedor</dd></div></dl>
 <div aria-live="polite"><h2 id="title">Consultando el contrato…</h2><p id="hint"></p></div>
+<p id="proof" hidden></p>
 <button class="button" id="step" disabled>Preparando…</button>
 <details><summary>Titular y transacciones locales</summary><code id="owner"></code><div id="hashes"></div></details>
 </section>
@@ -39,15 +50,29 @@ const hints=[
   "El comprador recuperó el depósito. Se comprobó su saldo descontando el gas y el vendedor conserva el NFT."
 ];
 let stage;
+// Lima usa UTC-5. La zona de la computadora no interviene en la prueba.
+const localInput=seconds=>new Date((seconds-5*3600)*1000).toISOString().slice(0,19);
+const format=seconds=>new Date(seconds*1000).toLocaleString("es-PE",{timeZone:"America/Lima",hourCycle:"h23"});
+const eth=value=>value.replace(".",",")+" ETH";
 async function update(path,method){
   el("step").disabled=true;
+  el("apply").disabled=true;
   try{
     const response=await fetch(path,{method});
     if(!response.ok) throw Error();
     const data=await response.json();
     stage=data.stage;
-    for(const key of ["now","expiry"]) el(key).textContent=new Date(data[key]*1000).toLocaleString("es-PE",{timeZone:"America/Lima",hour12:false});
-    for(const key of ["balance","credit"]) el(key).textContent=data[key].replace(".",",")+" ETH";
+    for(const key of ["now","expiry"]) el(key).textContent=format(data[key]);
+    for(const key of ["balance","credit"]) el(key).textContent=eth(data[key]);
+    el("clock").hidden=stage>2;
+    el("target").min=localInput(data.first);
+    el("target").max=localInput(data.last);
+    el("target").value=localInput(stage===0?data.expiry-1:data.now);
+    el("range").textContent="Desde el depósito ("+format(data.first)+") hasta siete días después del vencimiento.";
+    const w=data.withdrawal;
+    el("proof").hidden=!w;
+    el("proof").textContent=w?"Saldo del comprador antes del retiro: "+eth(w.before)+
+      ". Reembolso: "+eth(w.amount)+". Gas: "+eth(w.gas)+". Saldo final: "+eth(w.after)+".":"";
     el("title").textContent=data.title;
     el("hint").textContent=hints[stage];
     el("owner").textContent=data.owner;
@@ -58,12 +83,18 @@ async function update(path,method){
     }));
     el("step").textContent=data.action;
     el("step").disabled=false;
+    el("apply").disabled=false;
   }catch{
     el("title").textContent="No se pudo comprobar el estado";
     el("hint").textContent="Recarga la página para consultar de nuevo la cadena local.";
   }
 }
 el("step").onclick=()=>update("/paso/"+stage,"POST");
+el("clock").onsubmit=event=>{
+  event.preventDefault();
+  const timestamp=Date.parse(el("target").value+"-05:00")/1000;
+  if(!el("apply").disabled && Number.isSafeInteger(timestamp)) update("/reloj/"+stage+"/"+timestamp,"POST");
+};
 await update("/estado","GET");
 </script>
 </html>

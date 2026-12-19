@@ -291,6 +291,8 @@ Según [auditoría del 17 de diciembre](docs/evidencias/limpieza-interfaz.md) y 
 
 ### T-025 · Depende de T-024
 
+El [selector de fechas](http://127.0.0.1:13012) se inicia con `npm run demo:fechas`. Permite cambiar la hora del bloque de Hardhat antes del cierre y comprobar el reembolso de 0,075 ETH de prueba menos gas. Los recibos de esta sesión no se registran en MySQL ni Etherscan.
+
 Para exponer el vencimiento en clase, ejecutar `npm run demo:vencimiento` y abrir [el laboratorio local](http://127.0.0.1:13010). Se comprobó el rechazo un segundo antes, la habilitación en el instante límite, el cierre, el retiro y la titularidad del vendedor. Este ensayo de Hardhat en memoria es independiente de la conciliación con MySQL y Etherscan en Sepolia.
 
 Los pasos siguientes conservan el protocolo original. La venta de 0,01 SepoliaETH permite demostrar el flujo. El importe de 0,050 se ensayó solo en Hardhat. El acuerdo 2 de Las Palmeras ya tiene depósito en Sepolia. Continuar en el paso 4 al vencer el 20/12/2026 a las 04:41 de Lima, según la hora de bloque. No liquidar, volver a depositar ni cambiar el plazo global.
@@ -307,7 +309,7 @@ Los pasos siguientes conservan el protocolo original. La venta de 0,01 SepoliaET
 - **T-026** tras T-025. README, `docs/INSTALLATION.md`, `USER-GUIDE.md`, `CONTRACTS.md` y `DEMO.md` en docs, Mermaid, trazabilidad y evidencias saneadas. Reproducir en instalación limpia con otro integrante, explicar permisos, eventos, ERC-721 y proveedor/firmante de la PARTE 8.
 - **T-027** tras T-026. Revisar exclusiones, staging, datos personales, hashes y remoto exacto. Registrar autorización explícita antes de commits y publicación. Conservar entrega local si falta.
 - **T-028**. Se verificaron zona, rango inclusivo en wei, vacíos, limpieza y paginación sin omisiones, RF-019 y CA-18.
-- **T-029**. Se verificó la descarga y lectura del QR en la PC. Queda el escaneo en dos dispositivos, RF-020 y CA-19. La dirección 127.0.0.1 apunta al propio dispositivo que la abre.
+- **T-029**. Descarga y lectura local verificadas. El QR normal conserva localhost. El [modo Wi-Fi temporal](README.md#compartir-un-pasaporte-por-wi-fi) comparte una sola ficha. Se decodificaron ambos QR temporales en la PC y se comprobaron las restricciones de acceso. Falta el escaneo físico en dos dispositivos, RF-020 y CA-19.
 
 ## 13. ZIP recomendado
 

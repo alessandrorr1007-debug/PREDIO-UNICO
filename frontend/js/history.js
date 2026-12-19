@@ -21,9 +21,9 @@ function eventRow(event) {
     <dt>Contrato emisor</dt><dd><code>${h(event.contract)}</code></dd></dl>${link}</details></li>`;
 }
 
-export function renderPassport(p) {
+export function renderPassport(p,{wifi=false}={}) {
   if (!p) return '<section class="empty"><h1>Pasaporte no disponible</h1><p>No se encontró un NFT emitido para esta ficha.</p><a href="/#explorar">Volver al catálogo</a></section>';
-  const base = "/api/v1/passports/"+p.tokenId;
+  const base = wifi ? new URL(p.url).pathname : "/api/v1/passports/"+p.tokenId;
   const owner = p.events.findLast(event => event.holder)?.holder;
   return `<div class="passport-body" data-id="${h(p.id)}">
     <p class="feedback pending" role="status" id="delayed" ${p.stale?"":"hidden"}>Verificación pendiente. Se muestra la última lectura guardada. Los eventos pueden cambiar.</p>
@@ -36,7 +36,7 @@ export function renderPassport(p) {
         <div><dt>Red</dt><dd>${p.network} · ${p.chainId}</dd></div>
         <div><dt>Contrato ERC-721</dt><dd><code>${h(p.contract)}</code></dd></div>
         ${owner ? `<div><dt>${p.stale ? "Último titular registrado" : "Titular actual del NFT"}</dt><dd><code>${h(owner)}</code></dd></div>` : ""}</dl>
-        ${p.chainId===11155111 ? `<details><summary>Ver el NFT en MetaMask</summary>
+        ${p.chainId===11155111 && !wifi ? `<details><summary>Ver el NFT en MetaMask</summary>
         <p>Selecciona Sepolia y la cuenta titular. En NFT, elige importar, pega el contrato ERC-721 de esta ficha e introduce el identificador ${h(p.tokenId)}. La ficha y sus metadatos solo se sirven en esta PC.</p>
         <a href="https://sepolia.etherscan.io/nft/${h(p.contract)}/${h(p.tokenId)}" target="_blank" rel="noopener noreferrer">Ver NFT en Sepolia Etherscan</a></details>` : ""}
       </div>
@@ -44,7 +44,10 @@ export function renderPassport(p) {
         <strong>Escanea para abrir</strong>
         <a class="button secondary" href="${base}/qr" download="predio-${p.chainId}-${p.tokenId}.png">Descargar QR</a>
         ${/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(p.url) ? "<small>Este QR abre la ficha en la PC que ejecuta PredioÚnico.</small>" : ""}
-        <a href="/metadata/${p.tokenId}">Metadatos ERC-721</a></aside>
+        ${!wifi && p.url.startsWith("http://127.0.0.1:13007/") ? `<details><summary>Compartir por Wi-Fi</summary>
+        <p>En la carpeta del proyecto ejecuta <code>npm run demo:qr -- ${h(p.tokenId)}</code> y abre el enlace temporal para mostrar el QR al celular. Detén el acceso con Ctrl+C.</p></details>` : ""}
+        ${wifi ? "<small>QR temporal para la misma red Wi-Fi. Actualiza la ficha para consultar cambios.</small>" :
+          `<a href="/metadata/${p.tokenId}">Metadatos ERC-721</a>`}</aside>
     </section>
     <section class="panel timeline"><h2>Historial del NFT</h2>
       <p class="subtle">Hora de Lima · Orden de bloque y evento.${p.chainId===31337?" Red local sin explorador público.":""}</p>

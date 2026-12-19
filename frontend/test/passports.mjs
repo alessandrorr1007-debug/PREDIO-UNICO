@@ -9,7 +9,10 @@ try {
   if (base==="http://127.0.0.1:13007") {
     assert(process.env.PREDIO_TEST_DIR);
     assert.equal((await (await fetch(base+"/api/v1/chain/config")).json()).chainId,11155111);
-    cases[1][0]=1;
+    // El NFT 2 puede no estar emitido todavía en una instalación nueva.
+    const second=await fetch(base+"/api/v1/passports/2");
+    if(second.status===404) cases[1][0]=1;
+    else assert.equal(second.status,200);
   }
   for(const [id,width] of cases){
     const endpoint=base+"/api/v1/passports/"+id;
