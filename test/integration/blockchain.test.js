@@ -6,7 +6,7 @@ import { deployLocal } from "../../scripts/deployment-checks.js";
 const connection = await network.create("hardhat");
 const { ethers, networkHelpers } = connection;
 const { time, loadFixture } = networkHelpers;
-const price = ethers.parseEther("0.05");
+const price = ethers.parseEther("0.075");
 
 const approvalType = {
   PropertyApproval: [
@@ -110,6 +110,25 @@ describe("Integración blockchain local", function () {
       .to.be.revertedWithCustomError(f.nft, "MarketplaceAlreadyBound");
     await expect(f.nft.connect(f.admin).marketTransfer(f.seller.address, f.buyer.address, 1))
       .to.be.revertedWithCustomError(f.nft, "MarketplaceOnly");
+  });
+
+  it("devuelve el depósito del acuerdo 2 sin transferir el NFT 2", async function () {
+    const f = await loadFixture(fixture);
+    await mint(f, 1);
+    await mint(f, 2);
+    await accept(f, 1, 1, f.buyer.address);
+    const sale = await accept(f, 2, 1, f.buyer.address);
+    expect(sale.id).to.equal(2n);
+    const buyer = f.market.connect(f.buyer);
+    await expect(buyer.deposit(2, { value: price })).to.emit(f.market, "DepositReceived").withArgs(2n, f.buyer.address, price);
+    await expect(buyer.expire(2)).to.be.revertedWithCustomError(f.market, "DeadlinePending");
+    await time.increaseTo(sale.expiry);
+    await expect(buyer.expire(2)).to.emit(f.market, "AgreementExpired").withArgs(2n, 2n)
+      .and.to.emit(f.market, "CreditAccrued").withArgs(2n, f.buyer.address, price);
+    expect(await f.market.claimableWei(f.buyer.address)).to.equal(price);
+    await checkWithdrawal(f, f.buyer);
+    expect(await f.nft.ownerOf(2)).to.equal(f.seller.address);
+    expect(await ethers.provider.getBalance(f.market.target)).to.equal(0n);
   });
 
   it("emite, vende y devuelve depósitos con recibos conciliables y mide el primer uso y la repetición", async function () {

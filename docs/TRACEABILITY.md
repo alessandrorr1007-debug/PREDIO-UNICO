@@ -19,7 +19,7 @@ Corte del 19 de diciembre de 2026. La [especificación](SPECIFICATION.md) define
 | RF-011 | HU-04 · CA-09, CA-20, CA-21, CA-22, CA-23 | Aceptación única, firmante, nonce, reserva y conciliación tardía | [Pruebas de contrato y API](evidencias/regresion-local.md) |
 | RF-012 | HU-05 · CA-10 | Depósito exacto del comprador designado | [Depósito de 0,075](evidencias/devolucion-sepolia-v2.md) |
 | RF-013 | HU-05 · CA-11 | Transferencia al comprador y crédito retirado por el vendedor | [Venta de 0,01](evidencias/compraventa-sepolia-v2-1.md) |
-| RF-014 | HU-05 · CA-12 | Cancelar sin depósito o vencer, acreditar y retirar | [Cancelación local](evidencias/regresion-local.md) y [devolución Hardhat](evidencias/devolucion-hardhat-3.md). Falta cierre en Sepolia |
+| RF-014 | HU-05 · CA-12 | Cancelar sin depósito o vencer, acreditar y retirar | [Cancelación local](evidencias/regresion-local.md) y [devolución Hardhat](evidencias/devolucion-hardhat-3.md). [Depósito confirmado en Sepolia](evidencias/devolucion-sepolia-2.md). Faltan cierre y retiro |
 | RF-015 | HU-06 · CA-13 | Pasaporte público sin expediente privado | [QR y restricciones](evidencias/T026-validacion.md) |
 | RF-016 | HU-06 · CA-14 | Historial cronológico y recibos verificables | [Venta y eventos](evidencias/compraventa-sepolia-v2-1.md) |
 | RF-017 | HU-07 · CA-15, CA-17 | Gestión de cuentas, permisos y duración solo para acuerdos futuros | [Regresión](evidencias/regresion-local.md) |
