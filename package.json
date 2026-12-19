@@ -39,6 +39,7 @@
     "start:sepolia-v2": "node backend/server.js --sepolia-v2",
     "db:provision": "node scripts/provision-db.js",
     "db:provision:v2": "powershell.exe -NoProfile -File scripts/sepolia/provision-v2.ps1",
+    "db:upgrade:v2": "powershell.exe -NoProfile -File scripts/sepolia/upgrade-v2.ps1",
     "db:migrate": "node scripts/migrate.js",
     "db:bootstrap-admin": "node scripts/bootstrap-admin.js",
     "test:api": "node --test backend/test/phase5.test.js",
