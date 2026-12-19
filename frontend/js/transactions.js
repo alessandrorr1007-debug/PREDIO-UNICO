@@ -1,5 +1,5 @@
 import { api, segment } from "./api.js";
-import { sendContract } from "./web3.js";
+import { config, sendContract } from "./web3.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const key = (user) => "predio-tx-" + user.id;
@@ -13,7 +13,10 @@ function remember(user, item) {
   } catch { /* La operación también puede consultarse por el hash. */ }
 }
 export async function refreshHistory(user) {
+  const { chainId } = await config();
   const results = await Promise.all(history(user).map(async (entry) => {
+    if (entry.chainId !== undefined && entry.chainId !== chainId) return { ...entry, state: "unverified" };
+    if (chainId === 11155111 && entry.chainId === undefined) return { ...entry, state: "unverified" };
     try {
       const url = "/transactions/" + segment(entry.hash);
       const { state } = await api(url).catch(async (error) => {
@@ -23,8 +26,8 @@ export async function refreshHistory(user) {
       });
       const wasConfirmed = Boolean(entry.wasConfirmed || ["confirmed", "reorganized"].includes(entry.state) || state === "confirmed");
       const display = state === "pending" && wasConfirmed ? "reorganized" : state;
-      return { ...entry, state: display, wasConfirmed };
-    } catch { return entry; }
+      return { ...entry, chainId, state: display, wasConfirmed };
+    } catch { return { ...entry, state: "unverified" }; }
   }));
   for (const item of [...results].reverse()) remember(user, item);
   return results;
@@ -33,8 +36,9 @@ export async function refreshHistory(user) {
 export async function transact(options, report) {
   const { user, label } = options;
   report(options.summary ? options.summary+" · Revisa MetaMask." : "Revisa la operación en MetaMask.", "pending");
+  const { chainId } = await config();
   let tx = await sendContract(options);
-  let item = { hash: tx.hash, label, state: "pending" };
+  let item = { hash: tx.hash, label, state: "pending", chainId };
   remember(user, item);
   report("Transacción enviada. Esperando inclusión en la red de prueba.", "pending");
   await api("/transactions", "POST", { hash: tx.hash }).catch(() => {});
@@ -49,7 +53,7 @@ export async function transact(options, report) {
       }
       remember(user, { ...item, state: "replaced" });
       tx = error.replacement;
-      item = { hash: tx.hash, label, state: "pending" };
+      item = { hash: tx.hash, label, state: "pending", chainId };
       remember(user, item);
     } else if (error.receipt?.status === 0) {
       remember(user, { ...item, state: "failed" });

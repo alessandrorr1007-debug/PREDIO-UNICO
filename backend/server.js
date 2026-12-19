@@ -1,4 +1,6 @@
 import { loadEnvFile } from "node:process";
+import { readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 import { createApp } from "./app.js";
 import { configuration } from "./config.js";
 import { createChain } from "./chain/sync.js";
@@ -7,7 +9,22 @@ import { makePool } from "./db.js";
 let pool;
 let chain;
 try {
-  try { loadEnvFile(); } catch (error) { if (error.code !== "ENOENT") throw error; }
+  if (process.argv.includes("--sepolia")) {
+    // Import only RPC endpoints. Local signing keys and credentials stay in the development profile.
+    const local = parseEnv(readFileSync(".env", "utf8"));
+    const env = process.env;
+    if (env.APP_CHAIN_ID !== "11155111" || env.PORT !== "13007" ||
+        env.DB_NAME !== "predio_unico_sepolia" || env.DB_USER === local.DB_USER ||
+        env.CHAIN_MANIFEST !== "deployments/sepolia.json" || !env.PRIVATE_STORAGE_DIR ||
+        env.PRIVATE_STORAGE_DIR === local.PRIVATE_STORAGE_DIR) throw new Error("Perfil incompatible.");
+    env.SEPOLIA_RPC_URL = local.SEPOLIA_RPC_URL;
+    env.SEPOLIA_RPC_FALLBACK_URL = local.SEPOLIA_RPC_FALLBACK_URL || "";
+    if (!local.SEPOLIA_RPC_URL || /mainnet/i.test(new URL(local.SEPOLIA_RPC_URL).hostname)) {
+      throw new Error("Se requiere un RPC de Sepolia.");
+    }
+  } else {
+    try { loadEnvFile(); } catch (error) { if (error.code !== "ENOENT") throw error; }
+  }
   const config = configuration();
   if (config.chainId === 11155111 && process.env.PORT === "13007") {
     config.uiOrigin = "http://127.0.0.1:13007";

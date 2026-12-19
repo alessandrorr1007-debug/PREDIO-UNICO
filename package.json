@@ -17,6 +17,7 @@
     "node:local": "node scripts/hardhat.js node --network hardhat --hostname 127.0.0.1 --port 8545",
     "start": "node backend/server.js",
     "start:local": "node backend/server.js",
+    "start:sepolia": "node --env-file=.env.sepolia backend/server.js --sepolia",
     "db:provision": "node scripts/provision-db.js",
     "db:migrate": "node scripts/migrate.js",
     "db:bootstrap-admin": "node scripts/bootstrap-admin.js",

@@ -7,7 +7,6 @@ import { hash, requireThat, text } from "../http.js";
 const scrypt = promisify(scryptCallback);
 const options = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const dummy = `${"00".repeat(16)}:${"00".repeat(64)}`;
-const cookie = "predio_session";
 
 export async function passwordHash(password) {
   requireThat(typeof password === "string" && password.length >= 12 && password.length <= 128,
@@ -28,8 +27,9 @@ export function emailAddress(value) {
   return email;
 }
 
-function sessionToken(req) {
-  return req.headers.cookie?.match(/(?:^|;\s*)predio_session=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
+function sessionToken(req, cookie) {
+  const value = req.headers.cookie?.split(/;\s*/).find(pair => pair.startsWith(cookie + "="))?.slice(cookie.length + 1);
+  return value && /^[A-Za-z0-9_-]{43}$/.test(value) ? value : undefined;
 }
 
 const effectiveRole = "CASE WHEN u.role='user' THEN COALESCE(c.profile,'unassigned') ELSE u.role END AS role";
@@ -39,9 +39,9 @@ function commercialRole(input) {
   return input;
 }
 
-export function loadSession(pool) {
+export function loadSession(pool, cookie = "predio_session") {
   return async (req, _res, next) => {
-    const token = sessionToken(req);
+    const token = sessionToken(req, cookie);
     if (token) {
       req.sessionHash = hash(token);
       req.user = await one(pool, `SELECT u.id,u.email,${effectiveRole},u.wallet FROM sessions s JOIN users u ON u.id=s.user_id ${profileJoin}
@@ -92,7 +92,7 @@ export function rateLimit(limit, windowMs) {
   };
 }
 
-export function authRoutes(pool, secure) {
+export function authRoutes(pool, secure, cookie = "predio_session") {
   const router = Router();
   const credentialsLimit = rateLimit(15, 60000);
   const attributes = { httpOnly: true, sameSite: "lax", secure, path: "/api/v1" };

@@ -36,8 +36,9 @@ export function createApp({ pool, config, chain }) {
   });
   installPassports(app, pool, config, chain);
   const api = express.Router();
-  api.use(loadSession(pool));
-  api.use("/auth", authRoutes(pool, (config.uiOrigin ?? config.origin).startsWith("https:")));
+  const cookie = chain.chainId === 11155111 ? "predio_sepolia_session" : "predio_session";
+  api.use(loadSession(pool, cookie));
+  api.use("/auth", authRoutes(pool, (config.uiOrigin ?? config.origin).startsWith("https:"), cookie));
   api.get("/me", auth, (req, res) => res.json(req.user));
   api.use("/wallet", walletRoutes(pool, config, chain));
   api.use("/properties", propertyRoutes(pool, config, chain));
@@ -52,6 +53,10 @@ export function createApp({ pool, config, chain }) {
     res.json({ stale: !state.fresh || !state.recent, height: state.height, blockHash: state.block_hash });
   });
   api.get("/chain/config", (_req, res) => res.json({ chainId: chain.chainId, nft: chain.nft, market: chain.market }));
+  api.get("/chain/wallet", auth, async (req, res) => {
+    requireThat(chain.chainId === 11155111 && req.user.wallet, 409, "WALLET_REQUIRED", "Vincula una cuenta de Sepolia.");
+    res.json(await chain.walletInfo(req.user.wallet));
+  });
   for (const name of ["PredioNFT", "PredioMarketplace"]) {
     api.get("/chain/abi/" + name, (_req, res) => res.sendFile(projectFile("deployments/abi/" + name + ".json")));
   }

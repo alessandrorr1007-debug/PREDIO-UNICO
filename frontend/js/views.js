@@ -1,6 +1,6 @@
 import {dashboard,permitted,chooseRole,labels} from "./workspace.js";
 import { api, escape as h, route, segment as s } from "./api.js";
-import { eth, walletState, networkName } from "./web3.js";
+import { eth, walletState, networkName, explorerTx } from "./web3.js";
 
 export const states = {
  draft:"Borrador",review:"En revisión",observed:"Observado",rejected:"Rechazado",approved:"Aprobado",available:"Disponible",
@@ -52,9 +52,10 @@ function authentication(register) {
 
 export function walletMarkup(user, expected, oldProof) {
  const w = walletState();
- if (!w.installed) return `<span class="wallet-label">MetaMask</span><p>Billetera vinculada: <code>${h(user.wallet||"Aún no vinculada")}</code></p><p class="feedback pending">MetaMask no está disponible. Abre esta página en el navegador de MetaMask o usa la extensión.</p>`;
+ if (!w.installed) return `<span class="wallet-label">MetaMask</span><p data-balance aria-live="polite"></p><p>Billetera vinculada: <code>${h(user.wallet||"Aún no vinculada")}</code></p><p class="feedback pending">Para firmar, abre esta página en el navegador de MetaMask o usa la extensión.</p>`;
  return `<div class="stack"><div><span class="wallet-label">MetaMask</span><p data-balance aria-live="polite"></p><p>Billetera vinculada: <code>${h(user.wallet||"Aún no vinculada")}</code></p>
  <p>Cuenta de MetaMask: <code>${h(w.selected||"Desconectada")}</code></p><p>Red del proyecto: ${h(expected?networkName(expected):"por verificar")}.${w.connected?" Activa: "+h(networkName(w.chainId)):""}</p></div>
+ ${w.connected&&user.wallet&&w.selected!==user.wallet.toLowerCase()?'<p class="feedback pending">La cuenta activa no coincide con la billetera vinculada.</p>':""}
  <div class="row">${w.connected?btn("Desconectar de la aplicación","disconnect"):btn("Conectar MetaMask","connect",{},"")}
  ${w.connected&&expected&&w.chainId!==expected?btn("Cambiar a la red de prueba","switch"):""}
  ${w.connected&&!user.wallet&&w.selected?btn("Firmar y vincular","wallet-link",{},""):""}</div>
@@ -108,6 +109,15 @@ function expediente(data, review) {
  <h3>Decisiones</h3>${data.decisions.length?data.decisions.map((item)=>`<div class="record"><p>${tag(item.decision)} · v${h(item.version)}<br>${h(item.reason)}</p></div>`).join(""):"<p>Sin decisiones registradas.</p>"}</section></div>`;
 }
 
+function recentTransactions(receipts) {
+ return `<section class="panel"><div class="section-head"><h2>Transacciones recientes</h2>${btn("Actualizar","reload")}</div>
+ ${receipts.length?receipts.map((item)=>{
+   const href=item.state==="confirmed"&&explorerTx(item.chainId,item.hash);
+   return `<div class="record"><p>${h(item.label)}<br><code title="${h(item.hash)}">${h(short(item.hash))}</code>
+   ${href?`<br><a href="${h(href)}" target="_blank" rel="noopener noreferrer">Ver en Sepolia Etherscan</a>`:""}</p>${tag(item.state)}</div>`;
+ }).join(""):"<p>Sin transacciones en este navegador.</p>"}</section>`;
+}
+
 function sales(requests,agreements,receipts,view) {
  const cards=requests.requests.map((item)=>`<article class="card">${tag(item.state)}<h3>${h(item.title||"Solicitud de compraventa")}</h3>
  <p>${item.direction==="buy"?"Compra":"Venta"} · Revisión ${h(item.revision)}</p>
@@ -120,8 +130,7 @@ function sales(requests,agreements,receipts,view) {
  ${!agreements.stale&&BigInt(agreements.creditWei)>0n?`<div class="row">${btn("Retirar crédito","withdraw",{},"")}</div>`:""}</section>`;
  const inbox=`<section><h2>Solicitudes</h2>${grid(cards,"Sin solicitudes")}</section>`;
  const deals=`<section><h2>Acuerdos</h2>${grid(agreements.agreements.map((item)=>`<article class="card">${tag(item.state)}<h3>Predio NFT ${h(item.tokenId)}</h3><p>${money(item.priceWei)}</p>${link("Ver acuerdo","acuerdo",item.id)}</article>`),"Sin acuerdos")}</section>`;
- const history=`<section class="panel"><div class="section-head"><h2>Transacciones recientes</h2>${btn("Actualizar","reload")}</div>
- ${receipts.length?receipts.map((item)=>`<div class="record"><p>${h(item.label)}<br><code title="${h(item.hash)}">${h(short(item.hash))}</code></p>${tag(item.state)}</div>`).join(""):"<p>Sin transacciones en este navegador.</p>"}</section>`;
+ const history=recentTransactions(receipts);
  const warning=stale(requests.stale||agreements.stale);
  if(view==="solicitudes")return head("Solicitudes","Consulta el estado de cada solicitud y sus acciones disponibles.")+warning+inbox;
  if(view==="creditos")return head("Créditos","Retira los fondos disponibles en tu billetera vinculada.")+warning+credit+history;
@@ -181,7 +190,11 @@ export async function content({name,id},ctx) {
    grid(data.tokens.map(item=>`<article class="card land">${landCover(item.tokenId)}<div class="land-body"><span class="tag">NFT ${h(item.tokenId)}</span><h3>${h(item.title)}</h3><p>${h(item.zone)} · ${h(item.area)} m²</p><p>${h(item.summary)}</p>${passport(item.tokenId)}</div></article>`),"Aún no tienes propiedades adquiridas");
  }
  if(name==="publicaciones")return properties(null,await api("/listings/mine"),true);
- if (name==="billetera") return head("Mi billetera","Conecta MetaMask para verificar tu dirección y autorizar operaciones de prueba.")+`<section class="panel form-panel details" id="wallet-state">${walletMarkup(user,chain?.chainId,oldProof)}</section>`;
+ if (name==="billetera") {
+   const history=chain?.chainId===11155111 ? recentTransactions(await refreshHistory(user)) : "";
+   return head("Mi billetera","Conecta MetaMask para verificar tu dirección y autorizar operaciones de prueba.")+
+     `<section class="panel form-panel details" id="wallet-state">${walletMarkup(user,chain?.chainId,oldProof)}</section>`+history;
+ }
  if (name==="mis-predios") return properties(...await Promise.all([api("/properties/mine"),api("/listings/mine")]));
  if (name==="registro-predio") return draft();
  if (["expediente","revision"].includes(name)&&ids.test(id)) return expediente(await api("/properties/"+s(id)),name==="revision");

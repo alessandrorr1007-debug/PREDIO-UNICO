@@ -63,7 +63,7 @@ async function render({focus=false}={}) {
    const markup=await content(page,context);
    if(ticket!==renderId)return;
    main.innerHTML='<p id="feedback" class="feedback" role="status" tabindex="-1" hidden></p>'+markup;
-   if(page.name==="billetera")paintBalance(main.querySelector("[data-balance]"),context.chain?.chainId);
+   if(page.name==="billetera")paintBalance(main.querySelector("[data-balance]"),context.chain?.chainId,user);
    if(notice){feedback(notice.message,notice.kind);notice=null;}
    if(focus)main.focus({preventScroll:true});
  } catch(error) {
@@ -86,7 +86,7 @@ async function show(message,name,id) {
 function paintWallet() {
  const node=document.querySelector("#wallet-state");
  if(node&&context.user)node.innerHTML=walletMarkup(context.user,context.chain?.chainId,context.oldProof);
- paintBalance(node?.querySelector("[data-balance]"),context.chain?.chainId);
+ paintBalance(node?.querySelector("[data-balance]"),context.chain?.chainId,context.user);
 }
 
 async function chainAction(options,ticket=renderId) {

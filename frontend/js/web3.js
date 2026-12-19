@@ -95,6 +95,12 @@ export async function sendContract({ user, type, method, args, value, permit }) 
   const active = await signer(user.wallet);
   const contract = new Contract(address, interfaces.get(name), active);
   const params = value === undefined ? args : [...args, { value }];
+  if (chain.chainId === 11155111) {
+    // MetaMask must submit the transaction for this wallet and this network.
+    const request = await contract[method].populateTransaction(...params);
+    const current = await signer(user.wallet);
+    return current.sendTransaction({ ...request, chainId: 11155111, from: user.wallet });
+  }
   try {
     await contract[method].staticCall(...params);
   } catch (error) {
@@ -124,7 +130,41 @@ export function friendlyError(error) {
   return error?.message || "No se pudo completar la operación.";
 }
 
-export async function paintBalance(node,expected){
+export function explorerTx(chainId, hash) {
+  return chainId === 11155111 && /^0x[0-9a-f]{64}$/i.test(hash)
+    ? "https://sepolia.etherscan.io/tx/" + hash : null;
+}
+
+export async function paintBalance(node,expected,user){
+  if(node && expected===11155111 && user?.wallet){
+    node.textContent="Consultando la dirección vinculada en Sepolia…";
+    try {
+      const info=await api("/chain/wallet");
+      if(info.chainId!==expected || info.address.toLowerCase()!==user.wallet.toLowerCase()
+          || !/^\d+$/.test(info.balanceWei)) throw new Error("Dirección o red incorrecta");
+      if(!node.isConnected)return;
+      node.textContent=formatEther(info.balanceWei)+" SepoliaETH";
+      const detail=document.createElement("p");
+      detail.textContent="Ethereum Sepolia · Bloque "+info.height;
+      if(user.role==="admin")detail.textContent+=
+        " · Administración NFT: "+(info.nftAdmin?"sí":"no")+" · Mercado: "+(info.marketAdmin?"sí":"no");
+      if(user.role==="validator")detail.textContent+=info.validator?" · Validador activo":" · Validador sin autorización en el contrato";
+      const href=explorerTx(expected,info.bindingHash);
+      if(href){
+        const link=document.createElement("a");
+        link.href=href;
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+        link.textContent="Ver vinculación de contratos en Etherscan";
+        detail.append(" · ",link);
+      }
+      node.after(detail);
+    } catch {
+      node.textContent="Saldo de Sepolia no verificable. Vuelve a intentarlo.";
+    }
+    return;
+  }
+  if(expected===11155111)return;
   if(!node||!connected||!selected||chainId!==expected)return;
   const address=selected;
   try{

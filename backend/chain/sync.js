@@ -30,11 +30,15 @@ function rpc(url, chainId) {
   const endpoint = new URL(url);
   const allowed = chainId === 31337
     ? endpoint.protocol === "http:" && endpoint.hostname === "127.0.0.1"
-    : endpoint.protocol === "https:";
+    : endpoint.protocol === "https:" && !endpoint.hostname.includes("mainnet");
   if (!allowed || endpoint.username || endpoint.password) throw new Error("Transporte RPC inválido.");
   const request = new FetchRequest(endpoint.href);
   request.timeout = 6000;
-  return new JsonRpcProvider(request, undefined, { cacheTimeout: -1, batchMaxCount: 1 });
+  // Try the independent provider on throttling instead of holding the DB lock through repeated retries.
+  request.retryFunc = () => false;
+  return new JsonRpcProvider(request, chainId, {
+    staticNetwork: true, cacheTimeout: -1, batchMaxCount: chainId === 11155111 ? 6 : 1,
+  });
 }
 
 export async function createChain(pool, config) {
@@ -73,8 +77,7 @@ export async function createChain(pool, config) {
     const head = await block(provider, "latest");
     if (!head || head.height < bindingBlock) throw new Error("RPC retrasado.");
     if (config.chainId === 11155111 && Math.abs(Date.now() / 1000 - head.time) > 180) throw new Error("RPC desfasado.");
-    const genesis = await block(provider, 0);
-    const binding = await block(provider, bindingBlock);
+    const [genesis, binding] = await Promise.all([block(provider, 0), block(provider, bindingBlock)]);
     if (genesis?.hash !== manifest.genesisHash || binding?.hash !== manifest.binding.blockHash) {
       throw new Error("RPC de otro despliegue.");
     }
@@ -87,7 +90,8 @@ export async function createChain(pool, config) {
     if (!reachable.length) throw new Error("RPC no verificable.");
     if (reachable.length > 1) {
       const common = Math.min(...reachable.map(({ head }) => head.height));
-      const blocks = await Promise.all(reachable.map(({ provider }) => block(provider, common)));
+      const blocks = await Promise.all(reachable.map(({ provider, head }) =>
+        head.height === common ? head : block(provider, common)));
       if (!blocks[0] || blocks.some((entry) => entry?.hash !== blocks[0].hash)) throw new Error("RPC discrepantes.");
     }
     const ready = preferFallback ? reachable.find(({ provider, head }) => provider === providers[1] && head.height >= minHeight)
@@ -105,10 +109,45 @@ export async function createChain(pool, config) {
     ]);
     if (keccak256(nftCode) !== nftInfo.runtimeHash || keccak256(marketCode) !== marketInfo.runtimeHash
       || linkedMarket.toLowerCase() !== market || linkedNFT.toLowerCase() !== nft
+      || (config.chainId === 11155111 && (signerA !== manifest.settings.attestationSigner
+        || signerB !== manifest.settings.acceptanceSigner))
       || (approvalSigner && signerA.toLowerCase() !== approvalSigner.address.toLowerCase())
       || (acceptanceSigner && signerB.toLowerCase() !== acceptanceSigner.address.toLowerCase())) {
       throw new Error("Contratos o autoridades no coinciden con el manifiesto.");
     }
+  }
+
+  const verifiedBindings = new WeakSet();
+  async function walletInfo(address, useFallback = false) {
+    // The linked address comes from the authenticated session, never a query parameter.
+    const { provider, head } = await source(bindingBlock, useFallback);
+    // inspect() checks the canonical binding block on every request. Its receipt cannot
+    // change while the block hash remains the one pinned in the deployment manifest.
+    if (!verifiedBindings.has(provider)) {
+      await verifyContracts(provider);
+      const binding = await provider.getTransactionReceipt(manifest.binding.hash);
+      if (binding?.status !== 1 || binding.blockHash !== manifest.binding.blockHash ||
+          binding.to?.toLowerCase() !== nft || binding.hash !== manifest.binding.hash) {
+        throw new Error("Vinculación no verificable.");
+      }
+      verifiedBindings.add(provider);
+    }
+    const at = { blockTag: head.height };
+    const token = new Contract(nft, nftABI, provider);
+    const exchange = new Contract(market, marketABI, provider);
+    const [balance, nftAdmin, marketAdmin, validator] = await Promise.all([
+      provider.getBalance(address, head.height), token.defaultAdmin(at), exchange.defaultAdmin(at),
+      token.validatorStatus(address, at),
+    ]);
+    if ((await block(provider, head.height))?.hash !== head.hash) {
+      throw new Error("Bloque no verificable.");
+    }
+    return {
+      address, chainId: config.chainId, height: head.height, balanceWei: balance.toString(),
+      nftAdmin: nftAdmin.toLowerCase() === address.toLowerCase(),
+      marketAdmin: marketAdmin.toLowerCase() === address.toLowerCase(),
+      validator: validator.active, bindingHash: manifest.binding.hash,
+    };
   }
 
   async function readEvents(provider, entry) {
@@ -240,12 +279,22 @@ export async function createChain(pool, config) {
       const height = Number(BigInt(receipt.blockNumber));
       const known = await one(db, "SELECT hash FROM chain_blocks WHERE height=?", [height]);
       if (known?.hash !== receipt.blockHash || (await block(provider, height))?.hash !== receipt.blockHash) return "unverified";
+      if (receipt.transactionHash !== txHash || receipt.blockHash !== tx.blockHash ||
+          tx.hash !== txHash || !["0x0", "0x1"].includes(receipt.status)) return "unverified";
       return receipt.status === "0x1" ? "confirmed" : "failed";
     } catch { return "unverified"; }
   }
 
   return {
     nft, market, chainId: config.chainId, sync, state, transactionStatus,
+    async walletInfo(address) {
+      try { return await walletInfo(address); }
+      catch (error) {
+        if (providers.length === 1) throw error;
+        await new Promise(resolve => setTimeout(resolve, 800));
+        return walletInfo(address, true);
+      }
+    },
     async pendingHints(db, userId) {
       for (const hint of await rows(db, "SELECT tx_hash,wallet FROM transaction_hints WHERE user_id=?", [userId])) {
         if (["pending", "unverified"].includes(await transactionStatus(db, hint.tx_hash, hint.wallet))) return true;
