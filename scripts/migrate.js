@@ -20,7 +20,7 @@ export const appPermissions = {
   chain_blocks: "SELECT, INSERT, DELETE", chain_events: "SELECT, INSERT", transaction_hints: "SELECT, INSERT",
 };
 
-export async function migrate(db, name) {
+export async function migrate(db, name, storage = process.env.PRIVATE_STORAGE_DIR) {
   const key = `prediounico:migrate:${name}`;
   if ((await one(db, "SELECT GET_LOCK(?, 15) AS acquired", [key])).acquired !== 1) throw new Error("Migración ocupada.");
   try {
@@ -48,7 +48,7 @@ export async function migrate(db, name) {
             // No inferir categorías para PDFs históricos. Reanudar si faltó un archivo o permiso.
             const [legacy] = await db.query("SELECT id,storage_key,bytes FROM property_documents WHERE sha256 IS NULL");
             for (const doc of legacy) {
-              const data = await readFile(join(process.env.PRIVATE_STORAGE_DIR, doc.storage_key));
+              const data = await readFile(join(storage, doc.storage_key));
               if (data.length !== doc.bytes) throw new Error("PDF histórico incompleto");
               await db.execute("UPDATE property_documents SET sha256=? WHERE id=? AND sha256 IS NULL",
                 [createHash("sha256").update(data).digest(), doc.id]);

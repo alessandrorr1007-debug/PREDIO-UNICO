@@ -7,12 +7,13 @@ import { promisify } from "node:util";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ContractFactory, JsonRpcProvider, Wallet, keccak256, parseEther } from "ethers";
 import mysql from "mysql2/promise";
 import { createApp } from "../app.js";
+import { integrity } from "../services/integrity.js";
 import { createChain } from "../chain/sync.js";
 import { one, transaction } from "../db.js";
 import { migrate } from "../../scripts/migrate.js";
@@ -151,6 +152,41 @@ after(async () => {
   if (directory) await rm(directory, { recursive: true, force: true });
 });
 
+test("migra PDF históricos sin inventar clasificación ni modificar referencias", async () => {
+  const name = dbName + "_legacy";
+  await root.query("CREATE DATABASE " + name);
+  const legacy = await mysql.createConnection({ ...db, database: name, user: process.env.TEST_MYSQL_USER || "root",
+    password: process.env.TEST_MYSQL_PASSWORD });
+  try {
+    const migrations = new URL("../../database/migrations/", import.meta.url);
+    for (const file of (await readdir(migrations)).filter(f => /^00[1-5]_/.test(f)).sort()) {
+      const content = await readFile(new URL(file, migrations), "utf8");
+      for (const sql of content.split(";").map(s => s.trim()).filter(Boolean)) await legacy.query(sql);
+    }
+    const ref = randomBytes(32);
+    await legacy.query("INSERT INTO users(id,email,password_hash) VALUES('u','legacy@example.test','test')");
+    await legacy.query("INSERT INTO properties(id,owner_id,property_key) VALUES('p','u',?)", [randomBytes(32)]);
+    await legacy.query("INSERT INTO property_versions(property_id,version,version_ref,title,summary,area,zone,state) VALUES('p',1,?,'T','S',1,'Z','approved')", [ref]);
+    const pdf = Buffer.from("%PDF-1.7\n%%EOF");
+    await legacy.query("INSERT INTO property_documents VALUES('d','p',1,'legacy-test',?)", [pdf.length]);
+    await assert.rejects(migrate(legacy, name, directory), { code: "ENOENT" });
+    await writeFile(join(directory, "legacy-test"), pdf);
+    await migrate(legacy, name, directory);
+    const result = await one(legacy, "SELECT * FROM property_documents JOIN property_versions USING(property_id,version)");
+    assert.equal(result.kind, null);
+    assert.deepEqual(result.sha256, createHash("sha256").update(pdf).digest());
+    assert.deepEqual(result.version_ref, ref);
+    const v2 = JSON.parse(await readFile(new URL("../../deployments/sepolia-v2.json", import.meta.url), "utf8"));
+    for (const id of ["1", "2"]) {
+      const status = await integrity(legacy, directory, result, {}, { chainId: 11155111, nft: v2.contracts.PredioNFT.address }, id);
+      assert.deepEqual(status, { legacy: true, verifiable: false, matches: null });
+    }
+  } finally {
+    await legacy.end();
+    await root.query("DROP DATABASE " + name);
+  }
+});
+
 test("MySQL 8.4: migración idempotente, checksum, permisos mínimos y rollback", async () => {
   const version = await one(root, "SELECT VERSION() AS version");
   assert.match(version.version, /^8\.4\./);
@@ -280,6 +316,14 @@ test("expedientes, PDF privado, subsanación, aprobación firmada y emisión rea
   const downloaded = await api("GET", `/documents/${doc.id}`, null, validator);
   assert.equal(downloaded.data, "%PDF-1.7\n%%EOF");
   assert.match(downloaded.response.headers.get("content-disposition"), /^attachment/);
+  const firstReview = `/review/${property.id}`;
+  const before = (await api("GET", firstReview + "/checklist", null, validator)).data;
+  await api("PUT", firstReview + "/checklist", { version: 1, items: before.items.map(entry => ({ ...entry, checked: true })) }, validator);
+  for (const file of (await api("GET", `/properties/${property.id}`, null, validator)).data.documents) {
+    await api("POST", firstReview + "/documents/" + file.id, { version: 1, decision: "aceptado" }, validator, 204);
+  }
+  const missing = await api("POST", firstReview + "/decision", { version: 1, decision: "approved", reason: "Sin mapa" }, validator, 409);
+  assert.equal(missing.data.error.code, "GEO_OVERLAP_UNRESOLVED");
   await api("POST", `/review/${property.id}/documents/${doc.id}`, { version: 1, decision: "observado", reason: "Aclarar área" }, validator, 204);
   await api("POST", `/review/${property.id}/decision`, { version: 1, decision: "observed", reason: "Aclarar área." }, validator);
   const revised = await api("POST", `/properties/${property.id}/revise`, { version: 1 }, seller, 201);

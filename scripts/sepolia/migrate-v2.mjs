@@ -18,7 +18,7 @@ export async function migrateV2(app) {
     const profile = parseEnv(readFileSync("storage/private/sepolia-v2/migrate.env","utf8"));
     const options = migrationOptions(app, profile);
     const db = await mysql.createConnection(options);
-    try { await migrate(db, options.database); } finally { await db.end(); }
+    try { await migrate(db, options.database, app.PRIVATE_STORAGE_DIR); } finally { await db.end(); }
     console.log("Migraciones MySQL V2 verificadas.");
   } catch (error) {
     console.error("Revisa MySQL, el esquema V2 y migrate.env.", error.code ?? "");
