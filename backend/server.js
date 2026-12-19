@@ -9,6 +9,7 @@ import { protectedProfile, vault } from "./sepolia-signers.js";
 import { getAddress, Wallet } from "ethers";
 
 let wifi;
+let publicTunnel;
 let pool;
 let chain;
 try {
@@ -81,6 +82,19 @@ try {
       console.log("QR públicos temporales en", ip, "puerto 13011. Ctrl+C para cerrar.");
     }
   }
+  if (v2 && process.argv.includes("--publico")) {
+    // Un único túnel ngrok de solo lectura para las fichas públicas. config.wifiLink hace que el QR de
+    // cada terreno (y el del pasaporte dentro de la app) apunte al enlace HTTPS público, por demanda y
+    // para cualquier NFT. Si ngrok no está disponible, la app sigue sirviendo en local y Wi-Fi.
+    try {
+      const { startPublicTunnel } = await import("../scripts/pasaporte-publico.mjs");
+      publicTunnel = await startPublicTunnel();
+      config.wifiLink = publicTunnel.link;
+      console.log("Pasaporte público por Internet activo (ngrok). El QR de cada terreno abre su ficha pública.");
+    } catch (error) {
+      console.warn("Pasaporte público (ngrok) no disponible:", error.message, "La app sigue en local y Wi-Fi.");
+    }
+  }
   const app = createApp({ pool, config: { ...config, onError: ({ requestId, code }) => console.error(requestId, code) }, chain });
   const port = Number(env.PORT || 3000);
   const server = app.listen(port, "127.0.0.1", async () => {
@@ -94,6 +108,7 @@ try {
   for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => {
     clearInterval(timer);
     wifi?.server.close();
+    publicTunnel?.close();
     server.close(async () => {
       chain.close();
       await pool.end();

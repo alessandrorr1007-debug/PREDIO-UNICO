@@ -1,4 +1,4 @@
-param([switch]$SinNavegador, [switch]$SoloComprobar, [switch]$SinWifi)
+param([switch]$SinNavegador, [switch]$SoloComprobar, [switch]$SinWifi, [switch]$SinPublico)
 $ErrorActionPreference = 'Stop'
 $env:PSModulePath = Join-Path $PSHOME 'Modules'
 Push-Location (Split-Path $PSScriptRoot -Parent)
@@ -39,7 +39,7 @@ try {
             & "$PSScriptRoot/sepolia/protect.ps1"
         }
         $flags = @('--sepolia-v2','--demo')
-        if (!$SinWifi) { $flags += '--wifi' }
+        if (!$SinPublico) { $flags += '--publico' } elseif (!$SinWifi) { $flags += '--wifi' }
         if (!$SinNavegador) { $flags += '--browser' }
         & node backend/server.js @flags
         if ($LASTEXITCODE) { throw 'No se pudo ejecutar la demo V2.' }
